@@ -206,15 +206,29 @@ const RelayHubPage = () => {
     ...compareEntries,
   ]
 
+  const hasWorkDir = Boolean(overview?.has_work_dir)
+
   const subUrls = overview
-    ? [
-        { label: '本机 Clash Verge Rev（推荐）', url: overview.server.local_clash_url },
-        { label: 'iOS Shadowrocket（手机 Base64）', url: overview.server.shadowrocket_url },
-        { label: '安卓 ClashMeta（手机）', url: overview.server.android_url },
-        { label: '局域网电脑 Clash', url: overview.server.lan_clash_url },
-        { label: '明文 Trojan 链接串', url: overview.server.links_url },
-      ]
+    ? hasWorkDir
+      ? [
+          { label: '本机 Clash Verge Rev（推荐）', url: overview.server.local_clash_url },
+          { label: 'iOS Shadowrocket（手机 Base64）', url: overview.server.shadowrocket_url },
+          { label: '安卓 ClashMeta（手机）', url: overview.server.android_url },
+          { label: '局域网电脑 Clash', url: overview.server.lan_clash_url },
+          { label: '通用节点链接串（文本）', url: overview.server.links_url },
+        ]
+      : [
+          { label: 'iOS Shadowrocket（手机 Base64）', url: overview.server.shadowrocket_url },
+          { label: '安卓 ClashMeta / FlClash（手机）', url: overview.server.android_url },
+          { label: '局域网其他电脑 Clash', url: overview.server.lan_clash_url },
+          { label: '明文节点链接串（V2RayN / 通用）', url: overview.server.links_url },
+        ]
     : []
+
+  const sharePct =
+    overview && overview.node_count > 0
+      ? Math.max(0, Math.min(100, (overview.shareable_uri_count / overview.node_count) * 100))
+      : 0
 
   return (
     <BasePage
@@ -230,24 +244,58 @@ const RelayHubPage = () => {
           >
             {probing ? '探活中...' : '探活入口'}
           </Button>
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={importing ? <CircularProgress size={14} /> : <CloudDownloadRounded />}
-            disabled={importing}
-            onClick={() => void handleImportToVerge()}
-          >
-            导入到订阅
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={updating ? <CircularProgress size={14} color="inherit" /> : <RefreshRounded />}
-            disabled={updating}
-            onClick={() => void handleRunUpdate()}
-          >
-            {updating ? '拉取更新中...' : '一键更新本地订阅'}
-          </Button>
+          {hasWorkDir ? (
+            <>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={importing ? <CircularProgress size={14} /> : <CloudDownloadRounded />}
+                disabled={importing}
+                onClick={() => void handleImportToVerge()}
+              >
+                导入到订阅
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={updating ? <CircularProgress size={14} color="inherit" /> : <RefreshRounded />}
+                disabled={updating}
+                onClick={() => void handleRunUpdate()}
+              >
+                {updating ? '拉取更新中...' : '一键更新本地订阅'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={loadingOverview ? <CircularProgress size={14} /> : <RefreshRounded />}
+                disabled={loadingOverview}
+                onClick={() => void loadOverview()}
+              >
+                刷新状态
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color={overview?.server.running ? 'warning' : 'primary'}
+                startIcon={
+                  togglingSrv ? (
+                    <CircularProgress size={14} color="inherit" />
+                  ) : overview?.server.running ? (
+                    <StopRounded />
+                  ) : (
+                    <PlayArrowRounded />
+                  )
+                }
+                disabled={togglingSrv || !overview}
+                onClick={() => void handleToggleServer()}
+              >
+                {overview?.server.running ? '停止局域网共享' : '启动局域网共享'}
+              </Button>
+            </>
+          )}
         </Box>
       }
     >
@@ -257,26 +305,50 @@ const RelayHubPage = () => {
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
               <Typography variant="caption" color="text.secondary">
-                在线订阅节点
+                {hasWorkDir ? '在线订阅节点' : '当前共享订阅'}
               </Typography>
               <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }}>
                 {overview ? `${overview.node_count} 条` : '--'}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {overview ? `${overview.rules_count} 条现代规则 · ${overview.groups_count} 个分组` : '加载中...'}
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                title={overview?.source_label || ''}
+                sx={{ display: 'block' }}
+              >
+                {overview ? overview.source_label : '加载中...'}
               </Typography>
             </Card>
           </Grid>
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Typography variant="caption" color="text.secondary">
-                订阅剩余时长
-              </Typography>
-              <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }} noWrap>
-                {overview?.remain_text || '--'}
-              </Typography>
-              <Typography variant="caption" color="text.secondary" noWrap>
+              {overview && overview.remain_text && overview.remain_text !== '—' ? (
+                <>
+                  <Typography variant="caption" color="text.secondary">
+                    订阅余量 / 到期
+                  </Typography>
+                  <Typography
+                    variant="h5"
+                    sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace', fontSize: '1.25rem' }}
+                    noWrap
+                    title={overview.remain_text}
+                  >
+                    {overview.remain_text}
+                  </Typography>
+                </>
+              ) : (
+                <>
+                  <Typography variant="caption" color="text.secondary">
+                    订阅规则规模
+                  </Typography>
+                  <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace', fontSize: '1.25rem' }} noWrap>
+                    {overview ? `${overview.groups_count} 分组 · ${overview.rules_count} 规则` : '--'}
+                  </Typography>
+                </>
+              )}
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                 更新于 {overview?.updated || '--'}
               </Typography>
             </Card>
@@ -312,7 +384,7 @@ const RelayHubPage = () => {
                   ? `${overview.server.external ? '外部' : '运行中'} :${overview.server.port}`
                   : '已停止'}
               </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }} noWrap>
+              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', display: 'block' }} noWrap>
                 {overview ? `http://${overview.server.lan_ip}:${overview.server.port}` : '--'}
               </Typography>
             </Card>
@@ -320,19 +392,38 @@ const RelayHubPage = () => {
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Typography variant="caption" color="text.secondary">
-                外部客户端监控（可选只读）
-              </Typography>
-              <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }} noWrap>
-                {overview?.client_monitor.client_found
-                  ? `${overview.client_monitor.residue} / ${overview.client_monitor.total}`
-                  : '未检测到'}
-              </Typography>
-              <LinearProgress
-                variant="determinate"
-                value={Math.max(0, Math.min(100, overview?.client_monitor.pct ?? 0))}
-                sx={{ mt: 0.8, height: 6, borderRadius: 3 }}
-              />
+              {hasWorkDir && overview?.client_monitor.client_found ? (
+                <>
+                  <Typography variant="caption" color="text.secondary">
+                    外部客户端监控（可选只读）
+                  </Typography>
+                  <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }} noWrap>
+                    {`${overview.client_monitor.residue} / ${overview.client_monitor.total}`}
+                  </Typography>
+                  <LinearProgress
+                    variant="determinate"
+                    value={Math.max(0, Math.min(100, overview.client_monitor.pct ?? 0))}
+                    sx={{ mt: 0.8, height: 6, borderRadius: 3 }}
+                  />
+                </>
+              ) : (
+                <>
+                  <Typography variant="caption" color="text.secondary">
+                    手机扫码兼容节点
+                  </Typography>
+                  <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }} noWrap>
+                    {overview ? `${overview.shareable_uri_count} / ${overview.node_count} 条` : '--'}
+                  </Typography>
+                  <LinearProgress
+                    variant="determinate"
+                    value={sharePct}
+                    sx={{ mt: 0.6, mb: 0.4, height: 5, borderRadius: 3 }}
+                  />
+                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                    iOS Shadowrocket · 安卓 Clash · 局域网
+                  </Typography>
+                </>
+              )}
             </Card>
           </Grid>
         </Grid>
@@ -347,7 +438,9 @@ const RelayHubPage = () => {
                     入口线路实时并发探活对比（Rust 原生）
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    基于当前订阅或本地工作区入口并发探测（各 4 次 TCP 握手与重传统计）
+                    {hasWorkDir
+                      ? '基于本地工作区入口与对照组并发探测（各 4 次 TCP 握手与重传统计）'
+                      : '自动提取当前激活订阅的入口服务器并发探测（各 4 次 TCP 握手与重传统计）'}
                   </Typography>
                 </Box>
                 <Button size="small" variant="outlined" disabled={probing} onClick={() => void handleProbe()}>
@@ -355,10 +448,14 @@ const RelayHubPage = () => {
                 </Button>
               </Box>
 
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 330, overflowY: 'auto' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 380, overflowY: 'auto' }}>
                 {previewEntries.length === 0 ? (
                   <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
-                    {probing ? '正在并发探测全部入口延迟...' : '暂无探活数据'}
+                    {probing
+                      ? '正在并发探测全部入口延迟...'
+                      : overview && !overview.exists
+                        ? '请先在左侧「订阅」页导入并启用任意订阅，再点击「重测」探测入口延迟'
+                        : '暂无探活数据'}
                   </Typography>
                 ) : (
                   previewEntries.map((item) => {
@@ -431,11 +528,11 @@ const RelayHubPage = () => {
           {/* LAN Sub + QR Code */}
           <Grid size={{ xs: 12, lg: 5 }}>
             <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                   <WifiTetheringRounded sx={{ fontSize: 18, color: cPrimary }} />
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                    局域网免导入订阅 & 手机扫码
+                    局域网订阅共享 & 手机扫码
                   </Typography>
                 </Box>
                 <Chip
@@ -444,6 +541,41 @@ const RelayHubPage = () => {
                   color={overview?.server.running ? 'success' : 'default'}
                 />
               </Box>
+
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }} noWrap>
+                共享来源：{overview?.source_label || '加载中...'}（仅局域网私网可访问）
+              </Typography>
+
+              {overview && !overview.server.running && (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1,
+                    px: 1.2,
+                    py: 0.8,
+                    mb: 1.2,
+                    borderRadius: 1.5,
+                    bgcolor: isDark ? 'rgba(10,132,255,0.12)' : 'rgba(0,122,255,0.08)',
+                    border: '1px solid',
+                    borderColor: isDark ? 'rgba(10,132,255,0.35)' : 'rgba(0,122,255,0.25)',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ color: 'text.primary' }}>
+                    点击启动 :{overview.server.port} 后，同一 Wi-Fi 下手机扫码即可同步订阅
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disabled={togglingSrv}
+                    onClick={() => void handleToggleServer()}
+                    sx={{ flexShrink: 0, py: 0.25, px: 1.2, fontSize: 12 }}
+                  >
+                    立即启动
+                  </Button>
+                </Box>
+              )}
 
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', my: 1 }}>
                 <ToggleButtonGroup
@@ -467,9 +599,10 @@ const RelayHubPage = () => {
                     borderRadius: 2,
                     border: '1px solid',
                     borderColor: 'divider',
+                    opacity: overview?.server.running ? 1 : 0.55,
                   }}
                 >
-                  {activeQrUrl ? <QRCodeSVG value={activeQrUrl} size={154} level="M" /> : null}
+                  {activeQrUrl ? <QRCodeSVG value={activeQrUrl} size={150} level="M" /> : null}
                 </Box>
                 <Typography
                   variant="caption"
@@ -483,7 +616,7 @@ const RelayHubPage = () => {
               <Divider sx={{ my: 1.2 }} />
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
-                {subUrls.slice(0, 3).map((item) => (
+                {subUrls.slice(0, 4).map((item) => (
                   <Box
                     key={item.label}
                     sx={{
@@ -492,7 +625,7 @@ const RelayHubPage = () => {
                       justifyContent: 'space-between',
                       gap: 1,
                       px: 1.2,
-                      py: 0.7,
+                      py: 0.65,
                       borderRadius: 1.5,
                       bgcolor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)',
                     }}
@@ -530,114 +663,116 @@ const RelayHubPage = () => {
           </Grid>
         </Grid>
 
-        {/* Bottom Row: Link Health + Token + Quick Directories */}
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                  订阅链接体检快照 & 快捷目录
+        {/* Bottom Row: Work-dir only (Link Health + Token + Update Log) */}
+        {hasWorkDir && (
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                    订阅链接体检快照 & 快捷目录
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 0.8 }}>
+                    <Button size="small" variant="outlined" startIcon={<FolderOpenRounded />} onClick={() => void openTarget('sub_dir')}>
+                      订阅配置
+                    </Button>
+                    <Button size="small" variant="outlined" onClick={() => void openTarget('report')}>
+                      文档目录
+                    </Button>
+                    <Button size="small" variant="outlined" onClick={() => void openTarget('base_dir')}>
+                      工作目录
+                    </Button>
+                  </Box>
+                </Box>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, mb: 1.5 }}>
+                  {(overview?.link_checks ?? []).map((lc) => {
+                    const isBad = lc.status.includes('0条') || lc.status.includes('1条') || lc.status.includes('失败')
+                    return (
+                      <Chip
+                        key={lc.name}
+                        size="small"
+                        variant="outlined"
+                        label={`${lc.name}: ${lc.status}`}
+                        color={isBad ? 'error' : 'warning'}
+                        sx={{ fontFamily: 'monospace' }}
+                      />
+                    )
+                  })}
+                </Box>
+
+                <Divider sx={{ my: 1.2 }} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 1 }}>
+                  <KeyRounded sx={{ fontSize: 17, color: cPrimary }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    工作区 API Token 管理（环境变量 CLASH_VERGE_SCALE_WORK_DIR）
+                  </Typography>
+                </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', display: 'block', mb: 1 }}>
+                  当前凭证：{overview?.token_exists ? `${overview.token_masked} (${overview.token_len}位)` : '未配置'}
                 </Typography>
-                <Box sx={{ display: 'flex', gap: 0.8 }}>
-                  <Button size="small" variant="outlined" startIcon={<FolderOpenRounded />} onClick={() => void openTarget('sub_dir')}>
-                    订阅配置
-                  </Button>
-                  <Button size="small" variant="outlined" onClick={() => void openTarget('report')}>
-                    文档目录
-                  </Button>
-                  <Button size="small" variant="outlined" onClick={() => void openTarget('base_dir')}>
-                    工作目录
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <TextField
+                    size="small"
+                    type="password"
+                    fullWidth
+                    value={tokenInput}
+                    onChange={(e) => setTokenInput(e.target.value)}
+                    placeholder="仅需更换时粘贴新 32 位 Token..."
+                  />
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={savingToken || tokenInput.trim().length < 16}
+                    onClick={() => void handleSaveToken()}
+                    sx={{ whiteSpace: 'nowrap' }}
+                  >
+                    保存 Token
                   </Button>
                 </Box>
-              </Box>
+              </Card>
+            </Grid>
 
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, mb: 1.5 }}>
-                {(overview?.link_checks ?? []).map((lc) => {
-                  const isBad = lc.status.includes('0条') || lc.status.includes('1条') || lc.status.includes('失败')
-                  return (
-                    <Chip
-                      key={lc.name}
-                      size="small"
-                      variant="outlined"
-                      label={`${lc.name}: ${lc.status}`}
-                      color={isBad ? 'error' : 'warning'}
-                      sx={{ fontFamily: 'monospace' }}
-                    />
-                  )
-                })}
-              </Box>
-
-              <Divider sx={{ my: 1.2 }} />
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 1 }}>
-                <KeyRounded sx={{ fontSize: 17, color: cPrimary }} />
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                  工作区 API Token 管理（环境变量 CLASH_VERGE_SCALE_WORK_DIR）
-                </Typography>
-              </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', display: 'block', mb: 1 }}>
-                当前凭证：{overview?.token_exists ? `${overview.token_masked} (${overview.token_len}位)` : '未配置'}
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <TextField
-                  size="small"
-                  type="password"
-                  fullWidth
-                  value={tokenInput}
-                  onChange={(e) => setTokenInput(e.target.value)}
-                  placeholder="仅需更换时粘贴新 32 位 Token..."
-                />
-                <Button
-                  size="small"
-                  variant="outlined"
-                  disabled={savingToken || tokenInput.trim().length < 16}
-                  onClick={() => void handleSaveToken()}
-                  sx={{ whiteSpace: 'nowrap' }}
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                    {lastUpdateLog ? '本次更新输出日志' : '历史更新日志（更新日志.txt）'}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 0.8 }}>
+                    <Button size="small" variant="outlined" disabled={loadingOverview} onClick={() => void loadOverview()}>
+                      刷新状态
+                    </Button>
+                    <Button size="small" variant="outlined" onClick={() => void openTarget('update_log')}>
+                      打开全文
+                    </Button>
+                  </Box>
+                </Box>
+                <Box
+                  component="pre"
+                  sx={{
+                    m: 0,
+                    p: 1.4,
+                    borderRadius: 1.5,
+                    bgcolor: isDark ? '#2E303D' : '#F5F5F5',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    fontFamily: 'monospace',
+                    fontSize: 11.5,
+                    lineHeight: 1.6,
+                    maxHeight: 215,
+                    overflowY: 'auto',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    color: 'text.secondary',
+                  }}
                 >
-                  保存 Token
-                </Button>
-              </Box>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                  {lastUpdateLog ? '本次更新输出日志' : '历史更新日志（更新日志.txt）'}
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 0.8 }}>
-                  <Button size="small" variant="outlined" disabled={loadingOverview} onClick={() => void loadOverview()}>
-                    刷新状态
-                  </Button>
-                  <Button size="small" variant="outlined" onClick={() => void openTarget('update_log')}>
-                    打开全文
-                  </Button>
+                  {lastUpdateLog || overview?.recent_log || '暂无日志'}
                 </Box>
-              </Box>
-              <Box
-                component="pre"
-                sx={{
-                  m: 0,
-                  p: 1.4,
-                  borderRadius: 1.5,
-                  bgcolor: isDark ? '#2E303D' : '#F5F5F5',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  fontFamily: 'monospace',
-                  fontSize: 11.5,
-                  lineHeight: 1.6,
-                  maxHeight: 215,
-                  overflowY: 'auto',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  color: 'text.secondary',
-                }}
-              >
-                {lastUpdateLog || overview?.recent_log || '暂无日志'}
-              </Box>
-            </Card>
+              </Card>
+            </Grid>
           </Grid>
-        </Grid>
+        )}
       </Box>
 
       {/* QR Code Dialog */}

@@ -1071,7 +1071,10 @@ export type RelayEntryProbe_Serialize = {
 
 export type RelayHubOverview = {
   exists: boolean
+  has_work_dir: boolean
+  source_label: string
   node_count: number
+  shareable_uri_count: number
   rules_count: number
   groups_count: number
   updated: string
