@@ -24,8 +24,33 @@ pub static PROFILE_YAML: &str = "profiles.yaml";
 /// Marks that the one-shot raise of too-short auto-update intervals has already run.
 pub static UPDATE_INTERVAL_MIGRATED: &str = ".update-interval-migrated";
 
+/// Returns true when launched in isolated portable mode (via CLASH_VERGE_DATA_DIR or .portable).
+pub fn is_isolated_portable_mode() -> bool {
+    if let Some(custom_dir) = std::env::var_os("CLASH_VERGE_DATA_DIR")
+        && !custom_dir.is_empty()
+    {
+        return true;
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join(".portable").exists()))
+        .unwrap_or(false)
+}
+
 /// Uses the same platform data resolver as Tauri, including before its handle exists.
+/// Supports optional CLASH_VERGE_DATA_DIR env override or .portable marker next to exe.
 pub fn app_home_dir() -> Result<PathBuf> {
+    if let Some(custom_dir) = std::env::var_os("CLASH_VERGE_DATA_DIR")
+        && !custom_dir.is_empty()
+    {
+        return Ok(PathBuf::from(custom_dir));
+    }
+    if let Ok(exe_path) = std::env::current_exe()
+        && let Some(exe_dir) = exe_path.parent()
+        && exe_dir.join(".portable").exists()
+    {
+        return Ok(exe_dir.join(".config"));
+    }
     ::dirs::data_dir()
         .map(|root| root.join(APP_ID))
         .ok_or_else(|| anyhow::anyhow!("Failed to get the app home directory"))
@@ -244,8 +269,9 @@ fn sidecar_ipc_path_for(_app_root: &std::path::Path, identity: &clash_verge_serv
 #[cfg(any(windows, test))]
 fn sidecar_pipe_name(identity: &clash_verge_service_ipc::OwnerIdentity, is_dev: bool) -> String {
     let flavor = if is_dev { "dev" } else { "release" };
+    let scope = if is_isolated_portable_mode() { "-portable" } else { "" };
     format!(
-        r"\\.\pipe\verge-mihomo-sidecar-{flavor}-{}",
+        r"\\.\pipe\verge-mihomo-sidecar-{flavor}{scope}-{}",
         clash_verge_service_ipc::owner_key(identity)
     )
 }

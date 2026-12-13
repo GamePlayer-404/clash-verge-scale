@@ -17,3 +17,8 @@ target
 .vfox
 .claude
 .zed
+dist-app/
+release-staging/
+.scale-work-dir
+CUSTOM_README.md
+重新编译.bat

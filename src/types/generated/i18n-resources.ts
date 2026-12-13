@@ -249,8 +249,10 @@ export interface TranslationResources {
             logs: string
             profiles: string
             proxies: string
+            relayHub: string
             rules: string
             settings: string
+            trafficMap: string
             unlock: string
           }
         }

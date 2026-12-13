@@ -4,6 +4,14 @@ export const navigationItems = {
     label: 'layout.components.navigation.tabs.proxies',
     path: '/proxies',
   },
+  trafficMap: {
+    label: 'layout.components.navigation.tabs.trafficMap',
+    path: '/traffic-map',
+  },
+  relayHub: {
+    label: 'layout.components.navigation.tabs.relayHub',
+    path: '/relay-hub',
+  },
   profiles: {
     label: 'layout.components.navigation.tabs.profiles',
     path: '/profile',

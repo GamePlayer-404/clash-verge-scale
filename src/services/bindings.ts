@@ -184,6 +184,21 @@ export const commands = {
     }),
   checkMediaUnlockItem: (name: string) =>
     __TAURI_INVOKE<UnlockItem_Serialize>('check_media_unlock_item', { name }),
+  relayHubGetOverview: () =>
+    __TAURI_INVOKE<RelayHubOverview>('relay_hub_get_overview'),
+  relayHubRunUpdate: () =>
+    __TAURI_INVOKE<RelayUpdateResult>('relay_hub_run_update'),
+  relayHubProbeEntries: () =>
+    __TAURI_INVOKE<RelayEntryProbe_Serialize[]>('relay_hub_probe_entries'),
+  relayHubToggleSubServer: (enable: boolean, port: number) =>
+    __TAURI_INVOKE<RelayServerStatus>('relay_hub_toggle_sub_server', {
+      enable,
+      port,
+    }),
+  relayHubSaveToken: (newToken: string) =>
+    __TAURI_INVOKE<string>('relay_hub_save_token', { newToken }),
+  relayHubOpenTarget: (target: string) =>
+    __TAURI_INVOKE<null>('relay_hub_open_target', { target }),
 }
 
 /* Types */
@@ -1002,6 +1017,96 @@ export type ProxyViewV1_Serialize = {
   records: { [key in string]: ProxyNodeView_Serialize }
   standalone: string[]
   providers: ProxyProviderView_Serialize[]
+}
+
+export type RelayArchiveFile = {
+  name: string
+  size_kb: number | null
+  mtime: string
+}
+
+export type RelayClientStatus = {
+  client_found: boolean
+  plan: string
+  used: string
+  total: string
+  residue: string
+  pct: number | null
+  days: string
+  expired: string
+  archive_files: RelayArchiveFile[]
+}
+
+export type RelayEntryProbe =
+  | RelayEntryProbe_Serialize
+  | RelayEntryProbe_Deserialize
+
+export type RelayEntryProbe_Deserialize = {
+  source: string
+  label: string
+  host: string
+  ip: string
+  port: number
+  ok: number
+  total: number
+  retrans: number
+  min_ms?: number | null
+  avg_ms?: number | null
+  alive: boolean
+}
+
+export type RelayEntryProbe_Serialize = {
+  source: string
+  label: string
+  host: string
+  ip: string
+  port: number
+  ok: number
+  total: number
+  retrans: number
+  min_ms: number | null
+  avg_ms: number | null
+  alive: boolean
+}
+
+export type RelayHubOverview = {
+  exists: boolean
+  node_count: number
+  rules_count: number
+  groups_count: number
+  updated: string
+  remain_text: string
+  token_exists: boolean
+  token_masked: string
+  token_len: number
+  link_checks: RelayLinkCheck[]
+  recent_log: string
+  server: RelayServerStatus
+  client_monitor: RelayClientStatus
+}
+
+export type RelayLinkCheck = {
+  name: string
+  status: string
+}
+
+export type RelayServerStatus = {
+  running: boolean
+  external: boolean
+  port: number
+  lan_ip: string
+  message: string
+  local_clash_url: string
+  lan_clash_url: string
+  android_url: string
+  shadowrocket_url: string
+  links_url: string
+}
+
+export type RelayUpdateResult = {
+  ok: boolean
+  exit_code: number
+  output: string
 }
 
 export type RunStateView = RunStateView_Serialize | RunStateView_Deserialize

@@ -28,6 +28,10 @@ export type {
   ListenerTransport,
   ListenerProbe,
   UnlockItem,
+  RelayEntryProbe_Serialize,
+  RelayHubOverview,
+  RelayServerStatus,
+  RelayUpdateResult,
 } from './bindings'
 
 export async function copyClashEnv() {
@@ -502,4 +506,28 @@ export async function checkMediaUnlock(onComplete: Channel<UnlockItem>) {
 
 export async function checkMediaUnlockItem(name: string) {
   return commands.checkMediaUnlockItem(name)
+}
+
+export async function relayHubGetOverview() {
+  return commands.relayHubGetOverview()
+}
+
+export async function relayHubRunUpdate() {
+  return commands.relayHubRunUpdate()
+}
+
+export async function relayHubProbeEntries() {
+  return commands.relayHubProbeEntries()
+}
+
+export async function relayHubToggleSubServer(enable: boolean, port: number) {
+  return commands.relayHubToggleSubServer(enable, port)
+}
+
+export async function relayHubSaveToken(token: string) {
+  return commands.relayHubSaveToken(token)
+}
+
+export async function relayHubOpenTarget(target: string) {
+  return commands.relayHubOpenTarget(target)
 }

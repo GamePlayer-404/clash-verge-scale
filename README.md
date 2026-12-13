@@ -1,151 +1,114 @@
 <h1 align="center">
-  <img src="./src-tauri/icons/icon.png" alt="Clash" width="128" />
-  <br>
-  Continuation of <a href="https://github.com/zzzgydi/clash-verge">Clash Verge</a>
-  <br>
+  <img src="./src-tauri/icons/icon.png" alt="Clash Verge Scale" width="112" />
+  <br />
+  Clash Verge Scale
 </h1>
 
-<h3 align="center">
-A Clash Meta GUI based on <a href="https://github.com/tauri-apps/tauri">Tauri</a>.
-</h3>
-
 <p align="center">
-  Languages:
-  <a href="./docs/README_en.md">English</a> ·
-  <a href="./docs/README_es.md">Español</a> ·
-  <a href="./docs/README_fa.md">فارسی</a> ·
-  <a href="./docs/README_ja.md">日本語</a> ·
-  <a href="./docs/README_ko.md">한국어</a> ·
-  <a href="./docs/README_pt.md">Português</a> ·
-  <a href="./docs/README_ru.md">Русский</a> ·
-  <a href="./README.md">简体中文</a>
+  <b>基于 <a href="https://github.com/clash-verge-rev/clash-verge-rev">Clash Verge Rev</a> (v2.6.0-rc) 构建的增强扩展版 Mihomo (Clash Meta) 桌面客户端</b>
 </p>
 
-## Preview
-
-| Dark                             | Light                             |
-| -------------------------------- | --------------------------------- |
-| ![预览](./docs/preview_dark.png) | ![预览](./docs/preview_light.png) |
-
-## Install
-
-请到发布页面下载对应的安装包：[Release page](https://github.com/clash-verge-rev/clash-verge-rev/releases)<br>
-Go to the [Release page](https://github.com/clash-verge-rev/clash-verge-rev/releases) to download the corresponding installation package<br>
-Supports Windows (x64/x86), Linux (x64/arm64) and macOS 11+ (intel/apple).
-支持 Windows (x64/x86)、Linux (x64/arm64) 和 macOS 11+ (intel/apple)。
-
-#### 我应当怎样选择发行版
-
-| 版本        | 特征                                     | 链接                                                                                   |
-| :---------- | :--------------------------------------- | :------------------------------------------------------------------------------------- |
-| Stable      | 正式版，高可靠性，适合日常使用。         | [Release](https://github.com/clash-verge-rev/clash-verge-rev/releases)                 |
-| Alpha(废弃) | 测试发布流程。                           | [Alpha](https://github.com/clash-verge-rev/clash-verge-rev/releases/tag/alpha)         |
-| AutoBuild   | 滚动更新版，适合测试反馈，可能存在缺陷。 | [AutoBuild](https://github.com/clash-verge-rev/clash-verge-rev/releases/tag/autobuild) |
-
-#### 安装说明和常见问题，请到 [文档页](https://clash-verge-rev.github.io/) 查看
-
-### TG 频道: [@clash_verge_rev](https://t.me/clash_verge_re)
+<p align="center">
+  <a href="https://github.com/GamePlayer-404/clash-verge-scale/releases"><img src="https://img.shields.io/github/v/release/GamePlayer-404/clash-verge-scale?include_prereleases&style=flat-square" alt="Release" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License" /></a>
+  <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square" alt="Tauri v2" />
+  <img src="https://img.shields.io/badge/Rust-Tokio-orange?style=flat-square" alt="Rust" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?style=flat-square" alt="Windows" />
+</p>
 
 ---
 
-## Promotion
+## 项目简介
 
-### ✈️ [AI云边 -- 全新架构机场 ClaudeBorder](https://cruise.54678999.xyz/#/register?code=58q5UJZc)
+**Clash Verge Scale**（Scale 意为“扩展 / 尺度”）在完整保留上游 **Clash Verge Rev** 原版 UI 视觉、明暗主题配色及 Mihomo 内核能力的基础上，原生集成了一系列面向高阶网络可视化、专线入口探测与多端便携运行而设计的扩展能力：
 
-🔥热销中使用本链接注册即送 **3 天免费试用**，每日 **1GB 流量**：👉 [点此注册](https://cruise.54678999.xyz/#/register?code=58q5UJZc)
-
-#### AI云边 -- 全新架构机场。
-
-- 💻 多次**技术迭代后**全新亮相。
-- 🗺 全**高速稳定**正价节点。
-- 🌏 **海外团队**，不跑路
-- 🚀 线路**冗余**设计，**自动化运维**对抗各类封锁
-- 👨‍🦲 团队架构师为**大厂**网络架构师
-- 💰 极致**稳定**，亲民价**价格**
-- 🌐 全面支持**流媒体及各AI访问**
-- 🙋 7*12小时真人客服。解决您的各类问题。
-
-🌐 官网：👉 [https://www.claudeborder.com](https://cruise.54678999.xyz/#/register?code=58q5UJZc)
-
-### 🤖 [GPTKefu —— 与 Crisp 深度整合的 AI 智能客服平台](https://gptkefu.com)
-
-- 🧠 深度理解完整对话上下文 + 图片识别，自动给出专业、精准的回复，告别机械式客服。
-- ♾️ **不限回答数量**，无额度焦虑，区别于其他按条计费的 AI 客服产品。
-- 💬 售前咨询、售后服务、复杂问题解答，全场景轻松覆盖，真实用户案例已验证效果。
-- ⚡ 3 分钟极速接入，零门槛上手，即刻提升客服效率与客户满意度。
-- 🎁 高级套餐免费试用 14 天，先体验后付费：👉 [立即试用](https://gptkefu.com)
-- 📢 智能客服TG 频道：[@crisp_ai](https://t.me/crisp_ai)
-
-### ⚡️ [Anyuse —— 给 AI Agent 一站打通海内外搜索、社媒追踪与多模态 API](https://anyuse.app/?utm_source=clash-verge-rev)
-
-> 翻出去用 AI，网络只是第一步——更烦的是每个海外工具都要单独注册、过风控、绑外币卡、买包月订阅。用一个 Anyuse 账号，把这些外部能力一次接进你的 Agent。
-
-- 📡 **海内外社媒追踪与内容读取**：免养号、免折腾反爬，直接追踪 **X (Twitter)、YouTube、TikTok、Instagram** 及 **小红书、抖音、公众号** 的账号动态、帖子、评论与热点趋势。
-- 🌐 **实时联网搜索与网页抓取**：聚合 **Google、Exa、Tavily、Firecrawl、Jina** 等搜索与网页解析能力（能力目录持续更新），让 AI 随时拿到一手公开信息。
-- 🎨 **主流生图 / 生视频 / 多模态统一调用**：一个入口调用 **GPT Image、Flux、Seedream、Kling、Seedance** 等多模态模型，以及语音合成/转写、文档转换与 OCR，不用到处开会员。
-- 🔌 **原生支持 MCP / CLI / HTTP API**：一条配置直连 **Claude Code、Codex、Cursor、Claude.ai、Cherry Studio、OpenClaw** 等主流客户端，也支持 @anyuse/cli 与标准 API 接入脚本。
-- 💳 **支持支付宝 / 微信充值，按次付费不囤月费**：告别外币卡门槛和一堆闲置订阅，一个余额池用多少扣多少；调用前先报价，支持单次预算与 API Key 消费上限，不怕 Agent 刷爆额度。
-- 🎁 **新用户注册并验证邮箱即送 $1 免费体验额度**，先跑通再充值：👉 [立即体验 Anyuse](https://anyuse.app/?utm_source=clash-verge-rev)
+- **100% 保持原版 Clash Verge Rev 配色与交互风格**（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`，所有扩展页面原生联动 MUI 主题色板）。
+- **零侵入便携隔离模式**：支持通过环境变量或 `.portable` 标记实现完全独立的目录、命名管道与防冲突端口，可与原版 Clash Verge **双开共存**。
+- **纯离线高精度流量地图** & **Rust Tokio 原生并发入口探活 / 局域网订阅工作台**。
 
 ---
 
-## Features
+## 核心扩展特性
 
-- 基于性能强劲的 Rust 和 Tauri 2 框架
-- 内置[Clash.Meta(mihomo)](https://github.com/MetaCubeX/mihomo)内核，并支持切换 `Alpha` 版本内核。
-- 简洁美观的用户界面，支持自定义主题颜色、代理组/托盘图标以及 `CSS Injection`。
-- 配置文件管理和增强（Merge 和 Script），配置文件语法提示。
-- 系统代理和守卫、`TUN(虚拟网卡)` 模式。
-- 可视化节点和规则编辑
-- WebDav 配置备份和同步
+### 1. 流量地图（Traffic Map）
+> 源码位置：[traffic-map.tsx](./src/pages/traffic-map.tsx) · [geo-routing.ts](./src/utils/geo-routing.ts) · [world-map-data.ts](./src/assets/world-map-data.ts)
 
-### FAQ
+- **离线 50m Natural Earth 等角矢量世界地图**：无需外部瓦片服务，断网/弱网环境同样清晰流畅。
+- **实时联动 Mihomo 内核**：自动追踪当前选中的代理节点，实时读取上传/下载速率动态驱动弧线及流向三角形（`▶`）动画速度。
+- **多跳中转与双向流向可视化**：支持自由切换本机起点城市，支持勾选 **IEPL 国内中转多跳** 与 **双向回程绿流**，提供 **自动聚焦 / 东亚专线 / 全球视图** 三种视角。
+- **地图直切节点**：支持直接点击地图节点圆点或底部按钮切换当前活动代理，同步计算大圆直线距离与理论光纤往返下限（RTT）。
 
-Refer to [Doc FAQ Page](https://clash-verge-rev.github.io/faq/windows.html)
+### 2. 专线工作台（Relay Hub）
+> 前端：[relay-hub.tsx](./src/pages/relay-hub.tsx) · Rust 原生后端：[relay_hub.rs](./src-tauri/src/cmd/relay_hub.rs)
 
-### Donation
+- **Rust Tokio 异步并发入口探活**：自动从当前激活的 Clash 配置（或本地工作区快照 + 可选对照组配置 `compare_entries.json`）提取全部独立入口 `host:port`，并发执行 4 次 TCP 握手，精准统计在线率、最小/平均延迟与重传次数。
+- **内置安全局域网订阅服务（默认端口 `8383`）**：
+  - 纯 Rust 异步 HTTP/1.1 实现，**严格限制仅放行私网/回环 IP（LAN only）**，非私网访问返回 `403 Forbidden`。
+  - 支持自动检测并联动外部托管订阅服务，防止端口冲突。
+  - 内置 **iOS Shadowrocket / 安卓 Clash / 局域网 Clash** 实时高清二维码，局域网设备扫码即用，支持一键导入本机 Clash Verge 订阅。
+- **可选本地订阅脚本联动**：通过环境变量配置工作目录后，支持静默触发自定义更新脚本、日志查看与脱敏 Token 管理。
 
-[捐助Clash Verge Rev的开发](https://github.com/sponsors/clash-verge-rev)
+### 3. 纯便携隔离与原版双开共存
+> 源码位置：[dirs.rs](./src-tauri/src/utils/dirs.rs) · [env.rs](./src-tauri/src/core/runstate/env.rs) · [lifecycle.rs](./src-tauri/src/core/manager/lifecycle.rs) · [state.rs](./src-tauri/src/core/manager/state.rs)
 
-## Development
+- 支持 `CLASH_VERGE_DATA_DIR` 环境变量或程序同级 `.portable` 标记文件将全部配置、日志、Geo 数据重定向至自定义目录。
+- 便携隔离模式下自动启用独立 Windows 命名管道（`-portable-`）、独立默认端口（`17897 / 17898 / 17899`，控制器 `19097`）与纯 Sidecar 运行路径，**无需关闭系统已运行的原版 Clash Verge 即可直接共存试用**。
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for more details.
+---
 
-To run the development server, execute the following commands after all prerequisites for **Tauri** are installed:
+## 快速使用（Windows x64 便携版）
 
-```shell
-pnpm i
+前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载 `Clash-Verge-Scale-*-windows-x64-portable.zip` 并解压到任意目录：
+
+- **独立便携试用（推荐，不影响现有 Clash Verge）**：双击 `Start-Portable.bat`
+  - 所有配置、缓存与 WebView2 数据均保存在解压目录内的 `portable-data/` 与 `portable-webview/`，默认监听 `127.0.0.1:17897`。
+- **作为日常主力使用（共享系统默认 Clash Verge 配置）**：先完全退出原版 Clash Verge，再双击 `Start-ClashVergeScale.bat`。
+  - 提示：如果系统之前安装过旧版 Clash Verge（如 2.5.x）的服务，首次切换后可在「设置 → Clash 设置 → 服务模式」中重新安装配套的 `v2.8.2` 服务，或继续以 Sidecar 模式运行。
+
+---
+
+## 可选环境变量配置（隐私安全）
+
+所有私人目录、外部脚本与对照入口均通过环境变量或本地未跟踪文件注入，源码本身不含任何硬编码路径、Token 或节点域名：
+
+| 环境变量 / 本地文件 | 说明 |
+| :--- | :--- |
+| `CLASH_VERGE_DATA_DIR` | 指定独立数据目录（同时启用便携隔离模式与防冲突端口 `17897`） |
+| `WEBVIEW2_USER_DATA_FOLDER` | 重定向 WebView2 缓存目录 |
+| `CLASH_VERGE_SCALE_WORK_DIR` | 可选：指定本地订阅脚本工作目录（也支持在程序同级放置 UTF-8 文本文件 `.scale-work-dir`） |
+| `CLASH_VERGE_SCALE_PYTHON` | 可选：指定执行 `update_sub.py` 的 Python 路径（默认 `python`） |
+| `<WORK_DIR>/compare_entries.json` | 可选：自定义入口探活对照组，格式 `[{"label":"入口名","host":"example.com","port":443}]` |
+
+---
+
+## 从源码构建
+
+### 环境要求
+- **Node.js** `>= 20` & **pnpm** `>= 10`
+- **Rust** `>= 1.95`（Windows 下支持 `x86_64-pc-windows-msvc` 或 MinGW-W64 `x86_64-pc-windows-gnu` + `CMake` + `Ninja`）
+
+### 构建步骤
+
+```bash
+# 1. 安装前端依赖
+pnpm install
+
+# 2. 准备 Mihomo 内核与 Geo 资源（或手动放入 src-tauri/sidecar 与 src-tauri/resources）
 pnpm run prebuild
-pnpm dev
+
+# 3. 构建前端静态资源
+pnpm run web:build
+
+# 4. 编译桌面端 Release（以 Windows GNU 工具链为例）
+cargo build --release -p clash-verge --bin clash-verge --target x86_64-pc-windows-gnu
 ```
 
-`pnpm dev` runs the desktop app in debug mode against the single Service
-channel: an installed service is reused, and an uninstalled one keeps the app
-in Sidecar mode. Debug sessions keep their profiles and settings in the
-isolated `.dev` application data directory.
+> 若使用 Windows GNU (`x86_64-pc-windows-gnu`) 构建，运行时需将 `WebView2Loader.dll` 与 `verge-mihomo.exe`、`resources/` 目录放置于 `clash-verge.exe` 同级目录。
 
-## Contributions
+---
 
-Issue and PR welcome!
+## 致谢与开源协议
 
-## Acknowledgement
-
-Clash Verge rev was based on or inspired by these projects and so on:
-
-- [zzzgydi/clash-verge](https://github.com/zzzgydi/clash-verge): A Clash GUI based on tauri. Supports Windows, macOS and Linux.
-- [tauri-apps/tauri](https://github.com/tauri-apps/tauri): Build smaller, faster, and more secure desktop applications with a web frontend.
-- [Dreamacro/clash](https://github.com/Dreamacro/clash): A rule-based tunnel in Go.
-- [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo): A rule-based tunnel in Go.
-- [Fndroid/clash_for_windows_pkg](https://github.com/Fndroid/clash_for_windows_pkg): A Windows/macOS GUI based on Clash.
-- [vitejs/vite](https://github.com/vitejs/vite): Next generation frontend tooling. It's fast!
-
-## Privacy
-
-Clash Verge Rev 不收集任何用户数据，配置与日志仅保存在本地。详见[隐私政策](./PRIVACY.md)。
-
-Clash Verge Rev does not collect any user data; configuration and logs stay on
-your own device. See the [Privacy Policy](./PRIVACY.md) for details.
-
-## License
-
-GPL-3.0 License. See [License here](./LICENSE) for details.
+- 本项目基于优秀的开源项目 **[clash-verge-rev/clash-verge-rev](https://github.com/clash-verge-rev/clash-verge-rev)** 与 **[MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)** 二次开发扩展。
+- 地图矢量轮廓数据基于公有领域数据集 **[Natural Earth (50m)](https://www.naturalearthdata.com/)**。
+- 本项目遵循 **[GNU General Public License v3.0 (GPL-3.0)](./LICENSE)** 开源协议。

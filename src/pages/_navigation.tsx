@@ -1,8 +1,10 @@
 import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined'
 import ForkRightOutlinedIcon from '@mui/icons-material/ForkRightOutlined'
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
+import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
 import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import SubjectOutlinedIcon from '@mui/icons-material/SubjectOutlined'
 import WifiOutlinedIcon from '@mui/icons-material/WifiOutlined'
@@ -23,8 +25,10 @@ import HomePage from './home'
 import LogsPage from './logs'
 import ProfilePage from './profiles'
 import ProxyPage from './proxies'
+import RelayHubPage from './relay-hub'
 import RulesPage from './rules'
 import SettingPage from './settings'
+import TrafficMapPage from './traffic-map'
 import UnlockPage from './unlock'
 
 type NavigationItem = {
@@ -44,6 +48,16 @@ export const navItems: NavigationItem[] = [
     ...navigationItems.proxies,
     icon: [<WifiOutlinedIcon key="mui" />, <ProxiesSvg key="svg" />],
     Component: ProxyPage,
+  },
+  {
+    ...navigationItems.trafficMap,
+    icon: [<PublicOutlinedIcon key="mui" />, <PublicOutlinedIcon key="svg" />],
+    Component: TrafficMapPage,
+  },
+  {
+    ...navigationItems.relayHub,
+    icon: [<HubOutlinedIcon key="mui" />, <HubOutlinedIcon key="svg" />],
+    Component: RelayHubPage,
   },
   {
     ...navigationItems.profiles,

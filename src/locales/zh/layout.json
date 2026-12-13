@@ -4,6 +4,8 @@
       "tabs": {
         "home": "首 页",
         "proxies": "代 理",
+        "trafficMap": "流量地图",
+        "relayHub": "专线工作台",
         "profiles": "订 阅",
         "connections": "连 接",
         "rules": "规 则",

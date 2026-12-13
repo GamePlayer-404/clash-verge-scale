@@ -95,6 +95,12 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             cmd::get_unlock_items,
             cmd::check_media_unlock,
             cmd::check_media_unlock_item,
+            cmd::relay_hub_get_overview,
+            cmd::relay_hub_run_update,
+            cmd::relay_hub_probe_entries,
+            cmd::relay_hub_toggle_sub_server,
+            cmd::relay_hub_save_token,
+            cmd::relay_hub_open_target,
         ])
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()

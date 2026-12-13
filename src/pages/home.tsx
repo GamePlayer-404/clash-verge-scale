@@ -2,6 +2,8 @@ import {
   DnsOutlined,
   HelpOutlineRounded,
   HistoryEduOutlined,
+  HubOutlined,
+  PublicOutlined,
   RouterOutlined,
   SettingsOutlined,
   SpeedOutlined,
@@ -24,6 +26,7 @@ import {
 import { useLockFn } from 'ahooks'
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 
 import { BasePage } from '@/components/base'
 import { ClashModeCard } from '@/components/home/clash-mode-card'
@@ -232,6 +235,7 @@ const HomeSettingsDialog = ({
 
 const HomePage = () => {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { verge } = useVerge()
   const { current, mutateProfiles } = useProfiles()
 
@@ -326,6 +330,24 @@ const HomePage = () => {
       contentStyle={{ padding: 2 }}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <Tooltip title="流量地图" arrow>
+            <IconButton
+              onClick={() => navigate('/traffic-map')}
+              size="small"
+              color="inherit"
+            >
+              <PublicOutlined />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="专线工作台 (局域网订阅 / 并发探活)" arrow>
+            <IconButton
+              onClick={() => navigate('/relay-hub')}
+              size="small"
+              color="inherit"
+            >
+              <HubOutlined />
+            </IconButton>
+          </Tooltip>
           <Tooltip title={t('home.page.tooltips.lightweightMode')} arrow>
             <IconButton
               onClick={async () =>

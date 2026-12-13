@@ -71,16 +71,31 @@ impl IClashTemp {
         #[cfg(target_os = "linux")]
         map.insert("tproxy-port".into(), network::ports::DEFAULT_TPROXY.into());
 
-        map.insert("mixed-port".into(), network::ports::DEFAULT_MIXED.into());
-        map.insert("socks-port".into(), network::ports::DEFAULT_SOCKS.into());
-        map.insert("port".into(), network::ports::DEFAULT_HTTP.into());
+        let isolated = crate::utils::dirs::is_isolated_portable_mode();
+        map.insert(
+            "mixed-port".into(),
+            if isolated { 17897u16 } else { network::ports::DEFAULT_MIXED }.into(),
+        );
+        map.insert(
+            "socks-port".into(),
+            if isolated { 17898u16 } else { network::ports::DEFAULT_SOCKS }.into(),
+        );
+        map.insert(
+            "port".into(),
+            if isolated { 17899u16 } else { network::ports::DEFAULT_HTTP }.into(),
+        );
         map.insert("log-level".into(), "info".into());
         map.insert("allow-lan".into(), false.into());
         map.insert("ipv6".into(), true.into());
         map.insert("mode".into(), "rule".into());
         map.insert(
             "external-controller".into(),
-            network::DEFAULT_EXTERNAL_CONTROLLER.into(),
+            if isolated {
+                "127.0.0.1:19097"
+            } else {
+                network::DEFAULT_EXTERNAL_CONTROLLER
+            }
+            .into(),
         );
         #[cfg(unix)]
         map.insert(

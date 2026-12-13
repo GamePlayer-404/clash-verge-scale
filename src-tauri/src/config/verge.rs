@@ -360,10 +360,14 @@ impl IVerge {
             verge_tproxy_port: Some(7896),
             #[cfg(target_os = "linux")]
             verge_tproxy_enabled: Some(false),
-            verge_mixed_port: Some(network::ports::DEFAULT_MIXED),
-            verge_socks_port: Some(7898),
+            verge_mixed_port: Some(if crate::utils::dirs::is_isolated_portable_mode() {
+                17897
+            } else {
+                network::ports::DEFAULT_MIXED
+            }),
+            verge_socks_port: Some(if crate::utils::dirs::is_isolated_portable_mode() { 17898 } else { 7898 }),
             verge_socks_enabled: Some(false),
-            verge_port: Some(7899),
+            verge_port: Some(if crate::utils::dirs::is_isolated_portable_mode() { 17899 } else { 7899 }),
             verge_http_enabled: Some(false),
             enable_proxy_guard: Some(false),
             enable_bypass_check: Some(true),
