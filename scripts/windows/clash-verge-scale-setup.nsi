@@ -91,11 +91,6 @@ LangString SEC_STARTMENU_NAME ${LANG_ENGLISH} "Create Start Menu Shortcuts"
 LangString SEC_STARTMENU_DESC ${LANG_SIMPCHINESE} "在开始菜单创建 Clash Verge Scale 与卸载入口。"
 LangString SEC_STARTMENU_DESC ${LANG_ENGLISH} "Create Start Menu shortcuts for Clash Verge Scale and Uninstaller."
 
-LangString SEC_PORTABLE_NAME ${LANG_SIMPCHINESE} "启用便携隔离模式（可与原版 Clash Verge 双开共存）"
-LangString SEC_PORTABLE_NAME ${LANG_ENGLISH} "Enable Isolated Portable Mode (Coexist with stock Clash Verge)"
-LangString SEC_PORTABLE_DESC ${LANG_SIMPCHINESE} "在安装目录写入 .portable 标记：配置保存在安装目录内，自动启用独立命名管道与 17897 端口，不与原版冲突。"
-LangString SEC_PORTABLE_DESC ${LANG_ENGLISH} "Create a .portable marker so configs stay inside the install folder with isolated Sidecar pipe and port 17897."
-
 LangString DESC_RUN_APP ${LANG_SIMPCHINESE} "立即启动 ${APP_NAME}"
 LangString DESC_RUN_APP ${LANG_ENGLISH} "Launch ${APP_NAME} now"
 
@@ -163,17 +158,10 @@ Section "$(SEC_STARTMENU_NAME)" SecStartMenu
   skip_sm:
 SectionEnd
 
-Section /o "$(SEC_PORTABLE_NAME)" SecPortable
-  FileOpen $0 "$INSTDIR\.portable" w
-  FileWrite $0 "portable=true$\r$\n"
-  FileClose $0
-SectionEnd
-
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "$(SEC_MAIN_DESC)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "$(SEC_DESKTOP_DESC)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecStartMenu} "$(SEC_STARTMENU_DESC)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecPortable} "$(SEC_PORTABLE_DESC)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
@@ -181,7 +169,6 @@ Section "Uninstall"
   Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\verge-mihomo.exe"
   Delete "$INSTDIR\LICENSE"
-  Delete "$INSTDIR\.portable"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\resources"
   RMDir "$INSTDIR"

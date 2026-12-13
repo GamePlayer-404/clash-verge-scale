@@ -20,11 +20,10 @@
 
 ## 项目简介
 
-**Clash Verge Scale**（Scale 意为“扩展 / 尺度”）在完整保留上游 **Clash Verge Rev** 原版 UI 视觉、明暗主题配色及 Mihomo 内核能力的基础上，原生集成了一系列面向高阶网络可视化、专线入口探测与多端便携运行而设计的扩展能力：
+**Clash Verge Scale**（Scale 意为“扩展 / 尺度”）是基于上游 **[Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强扩展版桌面客户端，**可直接替代原版 Clash Verge Rev 日常使用**：
 
-- **100% 保持原版 Clash Verge Rev 配色与交互风格**（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`，所有扩展页面原生联动 MUI 主题色板）。
-- **零侵入便携隔离模式**：支持通过环境变量或 `.portable` 标记实现完全独立的目录、命名管道与防冲突端口，可与原版 Clash Verge **双开共存**。
-- **纯离线高精度流量地图** & **Rust Tokio 原生并发入口探活 / 局域网订阅工作台**。
+- **零迁移成本无缝替代**：100% 沿用原版配置目录、订阅结构、Mihomo 内核及明暗配色（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`），退出原版直接安装即可保留全部已有订阅与节点设置。
+- **原生可视化与专线工具扩展**：内置纯离线 50m 高精度 **流量地图**、Rust Tokio 原生并发 **入口探活** 与局域网只读 **订阅共享工作台**。
 
 ---
 
@@ -48,33 +47,26 @@
   - 内置 **iOS Shadowrocket / 安卓 Clash / 局域网 Clash** 实时高清二维码，局域网设备扫码即用，支持一键导入本机 Clash Verge 订阅。
 - **可选本地订阅脚本联动**：通过环境变量配置工作目录后，支持静默触发自定义更新脚本、日志查看与脱敏 Token 管理。
 
-### 3. 纯便携隔离与原版双开共存
-> 源码位置：[dirs.rs](./src-tauri/src/utils/dirs.rs) · [env.rs](./src-tauri/src/core/runstate/env.rs) · [lifecycle.rs](./src-tauri/src/core/manager/lifecycle.rs) · [state.rs](./src-tauri/src/core/manager/state.rs)
-
-- 支持 `CLASH_VERGE_DATA_DIR` 环境变量或程序同级 `.portable` 标记文件将全部配置、日志、Geo 数据重定向至自定义目录。
-- 便携隔离模式下自动启用独立 Windows 命名管道（`-portable-`）、独立默认端口（`17897 / 17898 / 17899`，控制器 `19097`）与纯 Sidecar 运行路径，**无需关闭系统已运行的原版 Clash Verge 即可直接共存试用**。
-
 ---
 
-## 快速使用（Windows x64 便携版）
+## 安装与使用（Windows x64）
 
-前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载 `Clash-Verge-Scale-*-windows-x64-portable.zip` 并解压到任意目录：
+前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载 `Clash-Verge-Scale-*-x64-setup.exe` 安装包：
 
-- **独立便携试用（推荐，不影响现有 Clash Verge）**：双击 `Start-Portable.bat`
-  - 所有配置、缓存与 WebView2 数据均保存在解压目录内的 `portable-data/` 与 `portable-webview/`，默认监听 `127.0.0.1:17897`。
-- **作为日常主力使用（共享系统默认 Clash Verge 配置）**：先完全退出原版 Clash Verge，再双击 `Start-ClashVergeScale.bat`。
-  - 提示：如果系统之前安装过旧版 Clash Verge（如 2.5.x）的服务，首次切换后可在「设置 → Clash 设置 → 服务模式」中重新安装配套的 `v2.8.2` 服务，或继续以 Sidecar 模式运行。
+1. 先完全退出正在运行的原版 Clash Verge。
+2. 双击运行安装包按向导完成安装（支持中英文界面、自选安装目录、桌面/开始菜单快捷方式与控制面板卸载，无需管理员权限）。
+3. 启动后将**自动继承原有的全部订阅、节点与规则配置**：
+   - **系统代理**：开箱即用，支持直接以 Sidecar 模式运行。
+   - **TUN 虚拟网卡模式**：若原系统安装过旧版 Clash Verge（如 2.5.x）的服务，进入「设置 → Clash 设置 → 服务模式」点击一次 **重新安装服务**，即可升级为内置配套的 `v2.8.2` 服务程序。
 
 ---
 
 ## 可选环境变量配置（隐私安全）
 
-所有私人目录、外部脚本与对照入口均通过环境变量或本地未跟踪文件注入，源码本身不含任何硬编码路径、Token 或节点域名：
+所有外部脚本与自定义对照入口均通过环境变量或本地未跟踪文件注入，源码本身不含任何硬编码路径、Token 或节点域名：
 
 | 环境变量 / 本地文件 | 说明 |
 | :--- | :--- |
-| `CLASH_VERGE_DATA_DIR` | 指定独立数据目录（同时启用便携隔离模式与防冲突端口 `17897`） |
-| `WEBVIEW2_USER_DATA_FOLDER` | 重定向 WebView2 缓存目录 |
 | `CLASH_VERGE_SCALE_WORK_DIR` | 可选：指定本地订阅脚本工作目录（也支持在程序同级放置 UTF-8 文本文件 `.scale-work-dir`） |
 | `CLASH_VERGE_SCALE_PYTHON` | 可选：指定执行 `update_sub.py` 的 Python 路径（默认 `python`） |
 | `<WORK_DIR>/compare_entries.json` | 可选：自定义入口探活对照组，格式 `[{"label":"入口名","host":"example.com","port":443}]` |
@@ -101,9 +93,12 @@ pnpm run web:build
 
 # 4. 编译桌面端 Release（以 Windows GNU 工具链为例）
 cargo build --release -p clash-verge --bin clash-verge --target x86_64-pc-windows-gnu
+
+# 5. 使用 NSIS 打包 Windows x64 安装包
+makensis /DPAYLOAD_DIR=./dist-app /DOUTPUT_EXE=./Clash-Verge-Scale-x64-setup.exe /DICON_FILE=./src-tauri/icons/icon.ico /DLICENSE_FILE=./LICENSE ./scripts/windows/clash-verge-scale-setup.nsi
 ```
 
-> 若使用 Windows GNU (`x86_64-pc-windows-gnu`) 构建，运行时需将 `WebView2Loader.dll` 与 `verge-mihomo.exe`、`resources/` 目录放置于 `clash-verge.exe` 同级目录。
+> 若使用 Windows GNU (`x86_64-pc-windows-gnu`) 构建，运行时需将 `WebView2Loader.dll`、`verge-mihomo.exe` 及 `resources/` 目录放置于 `clash-verge.exe` 同级目录。
 
 ---
 

@@ -67,9 +67,6 @@ impl RunStateEnv for RealEnv {
     }
 
     async fn trusted_install_evidence(&self) -> Result<bool> {
-        if crate::utils::dirs::is_isolated_portable_mode() {
-            return Ok(false);
-        }
         let registered = tokio::task::spawn_blocking(crate::core::service::trusted_service_evidence)
             .await
             .context("service registration probe did not finish")??;

@@ -391,7 +391,7 @@ impl CoreManager {
                 anyhow::bail!("Sidecar continuation is not allowed from {mode:?} / {status:?}");
             }
             #[cfg(target_os = "windows")]
-            if matches!(*mode, RunningMode::NotRunning) && !crate::utils::dirs::is_isolated_portable_mode() {
+            if matches!(*mode, RunningMode::NotRunning) {
                 clash_verge_service_ipc::execution::check_sidecar_available()
                     .await
                     .map_err(super::state::explain_core_occupancy)?;
@@ -654,9 +654,6 @@ impl CoreManager {
                     run_service_start_with_sidecar_fallback(
                         || self.start_core_by_service(),
                         || async {
-                            if crate::utils::dirs::is_isolated_portable_mode() {
-                                return Ok(());
-                            }
                             clash_verge_service_ipc::execution::check_sidecar_available()
                                 .await
                                 .map_err(super::state::explain_core_occupancy)
@@ -700,10 +697,9 @@ impl CoreManager {
             ServiceHealth::VersionMismatch => "registered service is unavailable or incompatible".to_owned(),
             _ => return Ok(()),
         };
-        if !crate::utils::dirs::is_isolated_portable_mode()
-            && let Err(error) = clash_verge_service_ipc::execution::check_sidecar_available()
-                .await
-                .map_err(super::state::explain_core_occupancy)
+        if let Err(error) = clash_verge_service_ipc::execution::check_sidecar_available()
+            .await
+            .map_err(super::state::explain_core_occupancy)
         {
             logging!(
                 warn,

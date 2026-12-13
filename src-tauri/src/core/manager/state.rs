@@ -195,16 +195,10 @@ impl CoreManager {
     #[tracing::instrument(skip_all, level = "info", fields(pid = tracing::field::Empty))]
     pub(super) async fn start_core_by_sidecar(&self) -> Result<()> {
         self.wait_for_sidecar_exit().await?;
-        let execution = if dirs::is_isolated_portable_mode() {
-            None
-        } else {
-            Some(
-                clash_verge_service_ipc::execution::reserve_sidecar()
-                    .await
-                    .inspect_err(service::record_residual_service)
-                    .map_err(explain_core_occupancy)?,
-            )
-        };
+        let execution = clash_verge_service_ipc::execution::reserve_sidecar()
+            .await
+            .inspect_err(service::record_residual_service)
+            .map_err(explain_core_occupancy)?;
         self.core_stopped();
 
         let sidecar_ipc = dirs::sidecar_ipc_path()?;
@@ -258,13 +252,7 @@ impl CoreManager {
             )
         })?;
         let (terminated, termination) = tokio::sync::oneshot::channel();
-        let exit = if let Some(execution) = execution {
-            execution.release_after_exit(child.pid(), termination)
-        } else {
-            tokio::spawn(async move {
-                let _ = termination.await;
-            })
-        };
+        let exit = execution.release_after_exit(child.pid(), termination);
         self.sidecar.lock().exit = Some(share_exit(exit));
         #[cfg(target_os = "windows")]
         let job = {
