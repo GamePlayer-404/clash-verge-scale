@@ -820,20 +820,6 @@ const TrafficMapPage = () => {
                       opacity={0.94}
                     />
 
-                    {/* Midpoint Directional Triangle */}
-                    {cv.dist >= 36 * s && (
-                      <g
-                        transform={`translate(${cv.midX.toFixed(2)},${cv.midY.toFixed(2)}) rotate(${cv.angle.toFixed(1)})`}
-                      >
-                        <polygon
-                          points={triPoints(s * 1.08)}
-                          fill={flowColor}
-                          stroke={cardBg}
-                          strokeWidth={1.1 * s}
-                        />
-                      </g>
-                    )}
-
                     {/* Animated Outbound Directional Triangles */}
                     {[0, 1, 2].slice(0, count).map((slot) => {
                       const begin = (-dur * slot) / count
@@ -877,18 +863,6 @@ const TrafficMapPage = () => {
                           strokeDasharray={`${4 * s} ${4 * s}`}
                           opacity={0.74}
                         />
-                        {rcv.dist >= 36 * s && (
-                          <g
-                            transform={`translate(${rcv.midX.toFixed(2)},${rcv.midY.toFixed(2)}) rotate(${rcv.angle.toFixed(1)})`}
-                          >
-                            <polygon
-                              points={triPoints(s * 0.9)}
-                              fill={cGreen}
-                              stroke={cardBg}
-                              strokeWidth={0.9 * s}
-                            />
-                          </g>
-                        )}
                         {[0, 1].slice(0, rCount).map((slot) => {
                           const rDur = dur * 1.12
                           const begin = (-rDur * slot) / rCount

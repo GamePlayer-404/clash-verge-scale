@@ -4,10 +4,10 @@
 Unicode True
 
 !ifndef APP_VERSION
-  !define APP_VERSION "2.6.0-scale.2"
+  !define APP_VERSION "2.6.0-scale.3"
 !endif
 !ifndef VI_VERSION
-  !define VI_VERSION "2.6.0.2"
+  !define VI_VERSION "2.6.0.3"
 !endif
 !ifndef PAYLOAD_DIR
   !error "PAYLOAD_DIR must be defined via /DPAYLOAD_DIR=..."
