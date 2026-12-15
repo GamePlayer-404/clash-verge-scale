@@ -5,7 +5,7 @@
 </h1>
 
 <p align="center">
-  <b>基于 <a href="https://github.com/clash-verge-rev/clash-verge-rev">Clash Verge Rev</a> (v2.6.0-rc) 构建的增强扩展版 Mihomo (Clash Meta) 桌面客户端</b>
+  <b>基于 <a href="https://github.com/clash-verge-rev/clash-verge-rev">Clash Verge Rev</a> (v2.6.0) 构建的增强扩展版 Mihomo (Clash Meta) 桌面客户端</b>
 </p>
 
 <p align="center">
@@ -41,10 +41,10 @@
 > 前端：[relay-hub.tsx](./src/pages/relay-hub.tsx) · Rust 原生后端：[relay_hub.rs](./src-tauri/src/cmd/relay_hub.rs)
 
 - **Rust Tokio 异步并发入口探活**：自动从当前激活的 Clash 配置（或本地工作区快照 + 可选对照组配置 `compare_entries.json`）提取全部独立入口 `host:port`，并发执行 4 次 TCP 握手，精准统计在线率、最小/平均延迟与重传次数。
-- **内置安全局域网订阅服务（默认端口 `8383`）**：
-  - 纯 Rust 异步 HTTP/1.1 实现，**严格限制仅放行私网/回环 IP（LAN only）**，非私网访问返回 `403 Forbidden`。
-  - 支持自动检测并联动外部托管订阅服务，防止端口冲突。
-  - 内置 **iOS Shadowrocket / 安卓 Clash / 局域网 Clash** 实时高清二维码，局域网设备扫码即用，支持一键导入本机 Clash Verge 订阅。
+- **内置零配置局域网订阅服务（默认端口 `8383`）**：
+  - **开箱即用**：无需任何外部脚本或配置，启动后默认直接共享 Clash Verge 当前激活订阅（`/clash.yaml`、`/android.yaml`），并自动透传订阅名称、更新间隔与流量/到期信息（`Subscription-Userinfo`）。
+  - **多协议自动转换 & 手机扫码**：Rust 原生将 Clash 节点（`Trojan`、`SS`、`VMess`、`VLESS Reality`、`Hysteria2`、`TUIC`、`AnyTLS`、`SSR` 等）自动转换为 iOS **Shadowrocket** Base64 订阅（`/sr.txt`）与通用链接串（`/links.txt`），内置高清二维码，同一 Wi-Fi 下手机扫码即用。
+  - **严格局域网安全边界**：纯 Rust 异步 HTTP/1.1 实现，**严格限制仅放行私网/回环 IP（LAN only）**，非私网访问返回 `403 Forbidden`，并自动检测联动外部订阅服务防止端口冲突。
 - **可选本地订阅脚本联动**：通过环境变量配置工作目录后，支持静默触发自定义更新脚本、日志查看与脱敏 Token 管理。
 
 ---
