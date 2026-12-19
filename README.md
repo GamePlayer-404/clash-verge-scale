@@ -5,11 +5,11 @@
 </h1>
 
 <p align="center">
-  <b>基于 <a href="https://github.com/clash-verge-rev/clash-verge-rev">Clash Verge Rev</a> (v2.6.0) 构建的增强扩展版 Mihomo (Clash Meta) 桌面客户端</b>
+  <b>基于 <a href="https://github.com/clash-verge-rev/clash-verge-rev">Clash Verge Rev</a> (v2.6.0 内核) 深度扩展的 Mihomo (Clash Meta) 桌面客户端</b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/GamePlayer-404/clash-verge-scale/releases"><img src="https://img.shields.io/github/v/release/GamePlayer-404/clash-verge-scale?include_prereleases&style=flat-square" alt="Release" /></a>
+  <a href="https://github.com/GamePlayer-404/clash-verge-scale/releases"><img src="https://img.shields.io/github/v/release/GamePlayer-404/clash-verge-scale?style=flat-square" alt="Release" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License" /></a>
   <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/Rust-Tokio-orange?style=flat-square" alt="Rust" />
@@ -20,44 +20,53 @@
 
 ## 项目简介
 
-**Clash Verge Scale**（Scale 意为“扩展 / 尺度”）是基于上游 **[Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强扩展版桌面客户端，**可直接替代原版 Clash Verge Rev 日常使用**：
+**Clash Verge Scale**（`v1.0.0`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
 
-- **零迁移成本无缝替代**：100% 沿用原版配置目录、订阅结构、Mihomo 内核及明暗配色（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`），退出原版直接安装即可保留全部已有订阅与节点设置。
-- **原生可视化与专线工具扩展**：内置纯离线 50m 高精度 **流量地图**、Rust Tokio 原生并发 **入口探活** 与局域网只读 **订阅共享工作台**。
+- **零迁移成本无缝替代**：100% 沿用原版配置目录、订阅结构、Mihomo 内核及明暗主题配色（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`），退出原版直接安装即可完整继承原有订阅与规则设置。
+- **独立安全自动更新**：内置 Clash Verge Scale 专属 Minisign 签名校验与更新源（支持 GitHub 主源与加速镜像），可在客户端内一键检查并平滑升级后续版本，不会被上游原版更新覆盖。
+- **全链路可视化与真伪体检扩展**：原生集成 **离线 50m 矢量流量地图**、**三段链路断线红叉定位**、**真实出口 IP / 家宽真伪多维体检**、**首页智能订阅余量条** 以及 **零配置局域网订阅共享 & 手机扫码工作台**。
 
 ---
 
 ## 核心扩展特性
 
-### 1. 流量地图（Traffic Map）
-> 源码位置：[traffic-map.tsx](./src/pages/traffic-map.tsx) · [geo-routing.ts](./src/utils/geo-routing.ts) · [world-map-data.ts](./src/assets/world-map-data.ts)
+### 1. 流量地图 & 三段断线诊断 & 家宽真伪体检（Traffic Map）
+> 前端：[traffic-map.tsx](./src/pages/traffic-map.tsx) · [geo-routing.ts](./src/utils/geo-routing.ts) · Rust 后端：[traffic_diag.rs](./src-tauri/src/cmd/traffic_diag.rs)
 
-- **离线 50m Natural Earth 等角矢量世界地图**：无需外部瓦片服务，断网/弱网环境同样清晰流畅。
-- **实时联动 Mihomo 内核**：自动追踪当前选中的代理节点，实时读取上传/下载速率动态驱动弧线及流向三角形（`▶`）动画速度。
-- **多跳中转与双向流向可视化**：支持自由切换本机起点城市，支持勾选 **IEPL 国内中转多跳** 与 **双向回程绿流**，提供 **自动聚焦 / 东亚专线 / 全球视图** 三种视角。
-- **地图直切节点**：支持直接点击地图节点圆点或底部按钮切换当前活动代理，同步计算大圆直线距离与理论光纤往返下限（RTT）。
+- **离线 50m Natural Earth 矢量世界地图**：无需外部瓦片服务，断网/弱网环境同样秒开，实时联动 Mihomo 上传/下载速率驱动双向流向动画，支持 **自动聚焦 / 东亚专线 / 全球视图** 与 **IEPL 国内中转多跳显示**。
+- **三段链路断线红线 + 红叉精准定位**：一键并发探测 **「第 1 段：本机公网与本地代理端口 → 第 2 段：代理入口服务器 TCP 握手 → 第 3 段：海外代理隧道落地连通」**，断网时直接在地图对应故障段标出红色虚线与脉冲红叉（`✕`），一眼区分本机内核异常、入口被墙/失联还是海外落地故障。
+- **真实出口 IP 定位与位置漂移修正**：通过当前代理隧道实测真实出口国家/城市与经纬度；若节点“挂羊头卖狗肉”（标称地区与实测不符），地图自动绘制「标称位置 → 实测出口」漂移虚线并高亮提醒。
+- **四级家宽 / 机房 / 风控多维体检**：结合公开 IP 情报库（`ipapi.is` / `ip-api.com`）与本地交叉规则，综合评估 **双 ISP 一致性（归属 `Company` vs 路由 `ASN`）**、**运营商/云厂商 `PTR` 反向域名特征**、**机房/代理/VPN/高风控黑名单标记** 以及 **光纤物理光速 RTT 下限防伪校验**，透明列出每一条判定依据。
 
-### 2. 专线工作台（Relay Hub）
-> 前端：[relay-hub.tsx](./src/pages/relay-hub.tsx) · Rust 原生后端：[relay_hub.rs](./src-tauri/src/cmd/relay_hub.rs)
+### 2. 首页智能三色订阅余量进度条（Smart Quota Bar）
+> 源码位置：[home-profile-card.tsx](./src/components/home/home-profile-card.tsx)
 
-- **Rust Tokio 异步并发入口探活**：自动从当前激活的 Clash 配置（或本地工作区快照 + 可选对照组配置 `compare_entries.json`）提取全部独立入口 `host:port`，并发执行 4 次 TCP 握手，精准统计在线率、最小/平均延迟与重传次数。
-- **内置零配置局域网订阅服务（默认端口 `8383`）**：
-  - **开箱即用**：无需任何外部脚本或配置，启动后默认直接共享 Clash Verge 当前激活订阅（`/clash.yaml`、`/android.yaml`），并自动透传订阅名称、更新间隔与流量/到期信息（`Subscription-Userinfo`）。
-  - **多协议自动转换 & 手机扫码**：Rust 原生将 Clash 节点（`Trojan`、`SS`、`VMess`、`VLESS Reality`、`Hysteria2`、`TUIC`、`AnyTLS`、`SSR` 等）自动转换为 iOS **Shadowrocket** Base64 订阅（`/sr.txt`）与通用链接串（`/links.txt`），内置高清二维码，同一 Wi-Fi 下手机扫码即用。
-  - **严格局域网安全边界**：纯 Rust 异步 HTTP/1.1 实现，**严格限制仅放行私网/回环 IP（LAN only）**，非私网访问返回 `403 Forbidden`，并自动检测联动外部订阅服务防止端口冲突。
-- **可选本地订阅脚本联动**：通过环境变量配置工作目录后，支持静默触发自定义更新脚本、日志查看与脱敏 Token 管理。
+- 在首页订阅卡片更新时间下方统一展示 **剩余余量 + 进度条 + 百分比 + `?` 悬浮图例**：
+  - **蓝色条（订阅原生提供）**：机场返回标准 `Subscription-Userinfo` 响应头或 `proxy-providers` 流量信息时自动启用，直接计算并展示剩余流量百分比。
+  - **绿色条（节点智能解析）**：针对不返回标准流量头、但将余量写入节点名（如 `剩余流量：xx GB`、`剩余: xx天`、`套餐到期：yyyy-mm-dd`）的订阅，自动提取剩余流量/时长与到期时间，支持一键填写套餐总量计算精确剩余百分比。
+  - **灰色条（未提供）**：当前订阅未提供任何余量信息或尚未设置套餐总量时清晰显示 `--%`。
+
+### 3. 专线工作台 & 零配置局域网订阅共享（Relay Hub）
+> 前端：[relay-hub.tsx](./src/pages/relay-hub.tsx) · Rust 后端：[relay_hub.rs](./src-tauri/src/cmd/relay_hub.rs)
+
+- **Rust Tokio 异步并发入口探活**：自动提取当前激活订阅的全部独立入口 `host:port`（兼容可选对照组 `compare_entries.json`），并发执行 4 次 TCP 握手统计在线率、延迟与重传次数。
+- **零配置局域网订阅服务（默认端口 `8383`，自动绕开 TUN 虚拟网卡识别真实局域网 IP）**：
+  - **开箱即用**：无需外部脚本，启动后直接共享当前激活订阅（`/clash.yaml`、`/android.yaml`），自动透传订阅名与流量头。
+  - **多协议自动转换 & 手机扫码**：Rust 原生将 `Trojan`、`SS`、`VMess`、`VLESS Reality`、`Hysteria2`、`TUIC`、`AnyTLS`、`SSR` 等节点实时转换为 **iOS Shadowrocket** Base64 订阅（`/sr.txt`）与通用链接串（`/links.txt`），同一 Wi-Fi 下手机扫码即同步电脑节点。
+  - **严格私网安全边界**：仅放行局域网私网/回环 IP 访问，非私网请求一律返回 `403 Forbidden`。
 
 ---
 
-## 安装与使用（Windows x64）
+## 安装与升级（Windows x64）
 
-前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载 `Clash-Verge-Scale-*-x64-setup.exe` 安装包：
+前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载最新 `Clash-Verge-Scale-v1.0.0-x64-setup.exe` 安装包：
 
-1. 先完全退出正在运行的原版 Clash Verge。
+1. 先完全退出正在运行的旧版 Clash Verge Scale。
 2. 双击运行安装包按向导完成安装（支持中英文界面、自选安装目录、桌面/开始菜单快捷方式与控制面板卸载，无需管理员权限）。
 3. 启动后将**自动继承原有的全部订阅、节点与规则配置**：
    - **系统代理**：开箱即用，支持直接以 Sidecar 模式运行。
-   - **TUN 虚拟网卡模式**：若原系统安装过旧版 Clash Verge（如 2.5.x）的服务，进入「设置 → Clash 设置 → 服务模式」点击一次 **重新安装服务**，即可升级为内置配套的 `v2.8.2` 服务程序。
+   - **TUN 虚拟网卡模式**：若原系统安装过旧版服务（如 2.5.x），进入「设置 → Clash 设置 → 服务模式」点击一次 **重新安装服务**，即可升级为内置配套的 `v2.8.2` 服务程序。
+   - **后续自动更新**：自 `v1.0.0` 起，可在「设置」内直接点击检查更新完成一键升级。
 
 ---
 

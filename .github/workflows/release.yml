@@ -1,13 +1,7 @@
 name: Release Build
 
 on:
-  pull_request:
-    types: [edited]
-    branches: [main]
-  push:
-    # -rc tag 时预览发布, 跳过 telegram 通知、跳过 winget 提交、跳过 latest.json 文件更新
-    tags:
-      - 'v*.*.*'
+  workflow_dispatch:
 permissions: write-all
 env:
   CARGO_INCREMENTAL: 0

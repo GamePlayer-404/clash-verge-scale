@@ -248,7 +248,7 @@ const HomePage = () => {
 
   // 文档链接函数
   const toGithubDoc = useLockFn(() =>
-    openExternalUrl('https://clash-verge-rev.github.io/index.html').catch(
+    openExternalUrl('https://github.com/GamePlayer-404/clash-verge-scale#readme').catch(
       showNotice.error,
     ),
   )

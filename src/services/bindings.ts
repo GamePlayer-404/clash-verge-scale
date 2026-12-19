@@ -199,6 +199,20 @@ export const commands = {
     __TAURI_INVOKE<string>('relay_hub_save_token', { newToken }),
   relayHubOpenTarget: (target: string) =>
     __TAURI_INVOKE<null>('relay_hub_open_target', { target }),
+  trafficMapDiagnose: (
+    nodeName: string | null,
+    claimedIso: string | null,
+    claimedCity: string | null,
+    originLat: number | null,
+    originLon: number | null,
+  ) =>
+    __TAURI_INVOKE<TrafficMapDiagnosis_Serialize>('traffic_map_diagnose', {
+      nodeName,
+      claimedIso,
+      claimedCity,
+      originLat,
+      originLon,
+    }),
 }
 
 /* Types */
@@ -320,6 +334,39 @@ export type DownloadEvent_Serialize =
     }
   | { event: 'Finished' }
   | { event: 'Installing' }
+
+export type EgressIpProfile = {
+  ip: string
+  country_code: string
+  country_iso3: string
+  country_name: string
+  region: string
+  city: string
+  latitude: number | null
+  longitude: number | null
+  asn: number
+  asn_org: string
+  company_name: string
+  /**  "isp" | "hosting" | "business" | "education" | "government" | "unknown" */
+  asn_type: string
+  company_type: string
+  is_datacenter: boolean
+  is_proxy: boolean
+  is_vpn: boolean
+  is_abuser: boolean
+  is_mobile: boolean
+  reverse_dns: string
+  data_source: string
+  /**  "strong_residential" | "isp_commercial" | "broadcast_suspect" | "datacenter" | "unknown" */
+  residential_grade: string
+  residential_label: string
+  residential_reasons: string[]
+  residential_claim_mismatch: boolean
+  geo_mismatch: boolean
+  rtt_physics_anomaly: boolean
+  real_distance_km: number
+  fiber_min_ms: number
+}
 
 /**  Operation associated with a pending failure. */
 export type FailedOperation =
@@ -1112,6 +1159,28 @@ export type RelayUpdateResult = {
   output: string
 }
 
+export type RouteSegmentCheck =
+  | RouteSegmentCheck_Serialize
+  | RouteSegmentCheck_Deserialize
+
+export type RouteSegmentCheck_Deserialize = {
+  /**  "local" | "entry" | "egress" */
+  id: string
+  label: string
+  ok: boolean
+  latency_ms?: number | null
+  detail: string
+}
+
+export type RouteSegmentCheck_Serialize = {
+  /**  "local" | "entry" | "egress" */
+  id: string
+  label: string
+  ok: boolean
+  latency_ms: number | null
+  detail: string
+}
+
 export type RunStateView = RunStateView_Serialize | RunStateView_Deserialize
 
 export type RunStateView_Deserialize = {
@@ -1196,6 +1265,42 @@ export type SystemProxy = {
 export type ToggleableProxyPort = {
   enabled: boolean
   port: number
+}
+
+export type TrafficMapDiagnosis =
+  | TrafficMapDiagnosis_Serialize
+  | TrafficMapDiagnosis_Deserialize
+
+export type TrafficMapDiagnosis_Deserialize = {
+  /**  "healthy" | "broken_local" | "broken_entry" | "broken_egress" */
+  overall_status: string
+  /**  None when healthy; otherwise "local" | "entry" | "egress" */
+  failed_stage?: string | null
+  summary: string
+  checked_at: string
+  mixed_port: number
+  proxy_node_name: string
+  entry_host: string
+  entry_ip: string
+  entry_port: number
+  segments: RouteSegmentCheck_Deserialize[]
+  egress?: EgressIpProfile | null
+}
+
+export type TrafficMapDiagnosis_Serialize = {
+  /**  "healthy" | "broken_local" | "broken_entry" | "broken_egress" */
+  overall_status: string
+  /**  None when healthy; otherwise "local" | "entry" | "egress" */
+  failed_stage: string | null
+  summary: string
+  checked_at: string
+  mixed_port: number
+  proxy_node_name: string
+  entry_host: string
+  entry_ip: string
+  entry_port: number
+  segments: RouteSegmentCheck_Serialize[]
+  egress: EgressIpProfile | null
 }
 
 export type UnlockItem = UnlockItem_Serialize | UnlockItem_Deserialize

@@ -125,9 +125,10 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
         <div
           data-tauri-drag-region="true"
           style={{
-            height: '27px',
+            height: '36px',
             display: 'flex',
-            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
           }}
         >
           <SvgIcon
@@ -135,13 +136,14 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
             style={{
               height: '36px',
               width: '36px',
-              marginTop: '-3px',
-              marginRight: '5px',
-              marginLeft: '-3px',
+              flexShrink: 0,
             }}
             inheritViewBox
           />
-          <LogoSvg fill={isDark ? 'white' : 'black'} />
+          <LogoSvg
+            fill={isDark ? 'white' : 'black'}
+            style={{ height: '33px', width: 'auto' }}
+          />
         </div>
         <UpdateButton className="the-newbtn" />
       </div>

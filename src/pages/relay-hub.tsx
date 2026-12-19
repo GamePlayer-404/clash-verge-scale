@@ -69,6 +69,22 @@ const RelayHubPage = () => {
   const cGreen = theme.palette.success.main
   const cAmber = theme.palette.warning.main
   const cRed = theme.palette.error.main
+  const cardTileSx = {
+    boxSizing: 'border-box' as const,
+    p: 2,
+    borderRadius: 2,
+    bgcolor: cardBg,
+    border: '1px solid',
+    borderColor: 'divider',
+    height: '100%',
+  }
+  const kpiCardSx = {
+    ...cardTileSx,
+    display: 'flex',
+    flexDirection: 'column' as const,
+    justifyContent: 'space-between',
+    gap: 0.4,
+  }
 
   const loadOverview = useCallback(async () => {
     try {
@@ -303,11 +319,11 @@ const RelayHubPage = () => {
         {/* Top 4 KPI Cards */}
         <Grid container spacing={1.5}>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Typography variant="caption" color="text.secondary">
+            <Card elevation={0} sx={kpiCardSx}>
+              <Typography variant="caption" color="text.secondary" noWrap>
                 {hasWorkDir ? '在线订阅节点' : '当前共享订阅'}
               </Typography>
-              <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'monospace' }}>
                 {overview ? `${overview.node_count} 条` : '--'}
               </Typography>
               <Typography
@@ -323,15 +339,15 @@ const RelayHubPage = () => {
           </Grid>
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+            <Card elevation={0} sx={kpiCardSx}>
               {overview && overview.remain_text && overview.remain_text !== '—' ? (
                 <>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" noWrap>
                     订阅余量 / 到期
                   </Typography>
                   <Typography
                     variant="h5"
-                    sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace', fontSize: '1.25rem' }}
+                    sx={{ fontWeight: 700, fontFamily: 'monospace', fontSize: '1.2rem' }}
                     noWrap
                     title={overview.remain_text}
                   >
@@ -340,10 +356,10 @@ const RelayHubPage = () => {
                 </>
               ) : (
                 <>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" noWrap>
                     订阅规则规模
                   </Typography>
-                  <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace', fontSize: '1.25rem' }} noWrap>
+                  <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'monospace', fontSize: '1.2rem' }} noWrap>
                     {overview ? `${overview.groups_count} 分组 · ${overview.rules_count} 规则` : '--'}
                   </Typography>
                 </>
@@ -355,26 +371,25 @@ const RelayHubPage = () => {
           </Grid>
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="caption" color="text.secondary">
+            <Card elevation={0} sx={kpiCardSx}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
+                <Typography variant="caption" color="text.secondary" noWrap>
                   局域网订阅服务
                 </Typography>
                 <Button
                   size="small"
                   variant="text"
-                  sx={{ minWidth: 0, py: 0, px: 0.8, fontSize: 12 }}
+                  sx={{ minWidth: 0, py: 0, px: 0.6, fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0 }}
                   disabled={togglingSrv}
                   startIcon={overview?.server.running ? <StopRounded /> : <PlayArrowRounded />}
                   onClick={() => void handleToggleServer()}
                 >
-                  {overview?.server.running ? (overview.server.external ? '外部托管' : '停止') : '启动'}
+                  {overview?.server.running ? (overview.server.external ? '外部' : '停止') : '启动'}
                 </Button>
               </Box>
               <Typography
                 variant="h5"
                 sx={{
-                  mt: 0.4,
                   fontWeight: 700,
                   fontFamily: 'monospace',
                   color: overview?.server.running ? cGreen : 'text.secondary',
@@ -391,37 +406,39 @@ const RelayHubPage = () => {
           </Grid>
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+            <Card elevation={0} sx={kpiCardSx}>
               {hasWorkDir && overview?.client_monitor.client_found ? (
                 <>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" noWrap>
                     外部客户端监控（可选只读）
                   </Typography>
-                  <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }} noWrap>
+                  <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'monospace' }} noWrap>
                     {`${overview.client_monitor.residue} / ${overview.client_monitor.total}`}
                   </Typography>
                   <LinearProgress
                     variant="determinate"
                     value={Math.max(0, Math.min(100, overview.client_monitor.pct ?? 0))}
-                    sx={{ mt: 0.8, height: 6, borderRadius: 3 }}
+                    sx={{ height: 6, borderRadius: 3 }}
                   />
                 </>
               ) : (
                 <>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" noWrap>
                     手机扫码兼容节点
                   </Typography>
-                  <Typography variant="h5" sx={{ mt: 0.6, fontWeight: 700, fontFamily: 'monospace' }} noWrap>
+                  <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: 'monospace' }} noWrap>
                     {overview ? `${overview.shareable_uri_count} / ${overview.node_count} 条` : '--'}
                   </Typography>
-                  <LinearProgress
-                    variant="determinate"
-                    value={sharePct}
-                    sx={{ mt: 0.6, mb: 0.4, height: 5, borderRadius: 3 }}
-                  />
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                    iOS Shadowrocket · 安卓 Clash · 局域网
-                  </Typography>
+                  <Box>
+                    <LinearProgress
+                      variant="determinate"
+                      value={sharePct}
+                      sx={{ mb: 0.4, height: 5, borderRadius: 3 }}
+                    />
+                    <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                      iOS Shadowrocket · 安卓 Clash · 局域网
+                    </Typography>
+                  </Box>
                 </>
               )}
             </Card>
@@ -431,7 +448,7 @@ const RelayHubPage = () => {
         {/* Main Row: Entry Probe Comparison + LAN Sub & QR */}
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 7 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+            <Card elevation={0} sx={cardTileSx}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
                 <Box>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
@@ -527,7 +544,7 @@ const RelayHubPage = () => {
 
           {/* LAN Sub + QR Code */}
           <Grid size={{ xs: 12, lg: 5 }}>
-            <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+            <Card elevation={0} sx={cardTileSx}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                   <WifiTetheringRounded sx={{ fontSize: 18, color: cPrimary }} />
@@ -667,7 +684,7 @@ const RelayHubPage = () => {
         {hasWorkDir && (
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, lg: 6 }}>
-              <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+              <Card elevation={0} sx={cardTileSx}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                     订阅链接体检快照 & 快捷目录
@@ -734,7 +751,7 @@ const RelayHubPage = () => {
             </Grid>
 
             <Grid size={{ xs: 12, lg: 6 }}>
-              <Card elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: cardBg, height: '100%' }}>
+              <Card elevation={0} sx={cardTileSx}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                     {lastUpdateLog ? '本次更新输出日志' : '历史更新日志（更新日志.txt）'}

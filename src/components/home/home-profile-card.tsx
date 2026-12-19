@@ -1,7 +1,10 @@
 import {
+  CheckRounded,
   CloudUploadOutlined,
   DnsOutlined,
+  EditOutlined,
   EventOutlined,
+  HelpOutlineRounded,
   LaunchOutlined,
   SpeedOutlined,
   StorageOutlined,
@@ -10,9 +13,12 @@ import {
 import {
   Box,
   Button,
+  IconButton,
   LinearProgress,
   Link,
   Stack,
+  TextField,
+  Tooltip,
   Typography,
   alpha,
   keyframes,
@@ -24,7 +30,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { useAppRefreshers } from '@/providers/app-data-context'
+import { useAppRefreshers, useProxiesData } from '@/providers/app-data-context'
 import { updateProfile } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
@@ -56,6 +62,153 @@ const openProfileHome = (url: string) => {
   void openExternalUrl(url).catch(showNotice.error)
 }
 
+const formatTrafficLabel = (bytes: number) => {
+  const [val, unit] = parseTraffic(Math.max(0, bytes))
+  return unit ? `${val} ${unit}` : String(val)
+}
+
+const unitToBytes = (value: number, unitRaw: string): number => {
+  const u = unitRaw.trim().toUpperCase()
+  const KB = 1024
+  const MB = KB * 1024
+  const GB = MB * 1024
+  const TB = GB * 1024
+  if (u.startsWith('T')) return value * TB
+  if (u.startsWith('G')) return value * GB
+  if (u.startsWith('M')) return value * MB
+  if (u.startsWith('K')) return value * KB
+  return value
+}
+
+interface ParsedProxyQuota {
+  remainBytes: number | null
+  usedBytes: number | null
+  totalBytes: number | null
+  remainTimeText: string | null
+  remainDays: number | null
+  resetDaysText: string | null
+  expireDateText: string | null
+}
+
+// Parse quota / expiration info embedded in subscription info proxy nodes
+const parseQuotaFromProxyNames = (names: string[]): ParsedProxyQuota => {
+  let remainBytes: number | null = null
+  let usedBytes: number | null = null
+  let totalBytes: number | null = null
+  let remainTimeText: string | null = null
+  let remainDays: number | null = null
+  let resetDaysText: string | null = null
+  let expireDateText: string | null = null
+
+  for (const raw of names) {
+    const name = raw.trim()
+    if (!name) continue
+
+    // Pattern: "流量: 60.25 GB / 100 GB" or "剩余: 60.25GB / 100GB"
+    const fracMatch = name.match(
+      /(?:剩余流量|流量剩余|可用流量|已用流量|流量)[^0-9]*([0-9]+(?:\.[0-9]+)?)\s*(TB|GB|MB|KB|T|G|M|K)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*(TB|GB|MB|KB|T|G|M|K)/i,
+    )
+    if (fracMatch) {
+      const firstVal = unitToBytes(parseFloat(fracMatch[1]), fracMatch[2])
+      const secondVal = unitToBytes(parseFloat(fracMatch[3]), fracMatch[4])
+      if (Number.isFinite(firstVal) && Number.isFinite(secondVal) && secondVal > 0) {
+        if (name.includes('已用')) {
+          usedBytes = firstVal
+          totalBytes = secondVal
+          remainBytes = Math.max(0, secondVal - firstVal)
+        } else {
+          remainBytes = firstVal
+          totalBytes = secondVal
+        }
+      }
+    }
+
+    // Pattern: "剩余流量：60.25 GB" / "可用流量: 128 GB"
+    if (remainBytes === null) {
+      const remMatch = name.match(
+        /(?:剩余流量|流量剩余|可用流量|剩余可用)[^0-9]*([0-9]+(?:\.[0-9]+)?)\s*(TB|GB|MB|KB|T|G|M|K)/i,
+      )
+      if (remMatch) {
+        const val = unitToBytes(parseFloat(remMatch[1]), remMatch[2])
+        if (Number.isFinite(val)) remainBytes = val
+      }
+    }
+
+    // Pattern: "已用流量：39.75 GB"
+    if (usedBytes === null) {
+      const usedMatch = name.match(
+        /(?:已用流量|流量已用|已使用)[^0-9]*([0-9]+(?:\.[0-9]+)?)\s*(TB|GB|MB|KB|T|G|M|K)/i,
+      )
+      if (usedMatch) {
+        const val = unitToBytes(parseFloat(usedMatch[1]), usedMatch[2])
+        if (Number.isFinite(val)) usedBytes = val
+      }
+    }
+
+    // Pattern: "总流量：100 GB" / "套餐流量：200GB"
+    if (totalBytes === null) {
+      const totMatch = name.match(
+        /(?:总流量|套餐流量|每月流量|总计流量)[^0-9]*([0-9]+(?:\.[0-9]+)?)\s*(TB|GB|MB|KB|T|G|M|K)/i,
+      )
+      if (totMatch) {
+        const val = unitToBytes(parseFloat(totMatch[1]), totMatch[2])
+        if (Number.isFinite(val) && val > 0) totalBytes = val
+      }
+    }
+
+    // Pattern: "距离下次重置剩余：13 天"
+    if (resetDaysText === null && name.includes('重置')) {
+      const resetMatch = name.match(/重置(?:剩余)?[^0-9]*(\d+)\s*天/)
+      if (resetMatch) {
+        resetDaysText = `${resetMatch[1]} 天后重置`
+      }
+    }
+
+    // Pattern: "剩余: 201天12小时41分钟" / "剩余时长: 30天" (excluding reset countdown)
+    if (remainTimeText === null && !name.includes('重置')) {
+      const timeMatch = name.match(
+        /(?:剩余(?:时间|时长)?|有效(?:期)?剩余)\s*[:：]?\s*(\d+)\s*天(?:\s*(\d+)\s*(?:小时|时))?(?:\s*(\d+)\s*分(?:钟)?)?/,
+      )
+      if (timeMatch) {
+        const d = parseInt(timeMatch[1], 10)
+        const h = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0
+        const m = timeMatch[3] ? parseInt(timeMatch[3], 10) : 0
+        remainDays = d + h / 24 + m / 1440
+        remainTimeText = `${d}天${timeMatch[2] ? `${h}小时` : ''}${timeMatch[3] ? `${m}分钟` : ''}`
+      }
+    }
+
+    // Pattern: "套餐到期：2027-10-28" / "过期时间: 2027/10/28"
+    if (expireDateText === null) {
+      const expMatch = name.match(
+        /(?:套餐到期|到期时间|过期时间|有效期至?|到期)\s*[:：]?\s*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})/,
+      )
+      if (expMatch) {
+        expireDateText = expMatch[1].replace(/[/.]/g, '-')
+      }
+    }
+  }
+
+  if (totalBytes === null && remainBytes !== null && usedBytes !== null) {
+    totalBytes = remainBytes + usedBytes
+  }
+  if (remainBytes === null && totalBytes !== null && usedBytes !== null) {
+    remainBytes = Math.max(0, totalBytes - usedBytes)
+  }
+
+  return {
+    remainBytes,
+    usedBytes,
+    totalBytes,
+    remainTimeText,
+    remainDays,
+    resetDaysText,
+    expireDateText,
+  }
+}
+
+const CUSTOM_QUOTA_STORAGE_PREFIX = 'verge_scale_profile_quota_total_'
+
 type ProfileItem = IProfileItem
 
 interface HomeProfileCardProps {
@@ -75,21 +228,234 @@ const ProfileDetails = ({
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  const { proxyView } = useProxiesData()
 
-  const usedTraffic = useMemo(() => {
-    if (!current.extra) return 0
-    return current.extra.upload + current.extra.download
-  }, [current.extra])
+  const storageKey = `${CUSTOM_QUOTA_STORAGE_PREFIX}${current.uid ?? 'default'}`
+  const [customTotal, setCustomTotal] = useState<number | null>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey)
+      if (!raw) return null
+      const num = parseFloat(raw)
+      return Number.isFinite(num) && num > 0 ? num : null
+    } catch {
+      return null
+    }
+  })
+  const [editingTotal, setEditingTotal] = useState(false)
+  const [totalInput, setTotalInput] = useState('')
 
-  const trafficPercentage = useMemo(() => {
-    if (!current.extra || !current.extra.total || current.extra.total <= 0)
-      return 0
-    return Math.min(Math.round((usedTraffic / current.extra.total) * 100), 100)
-  }, [current.extra, usedTraffic])
+  const parsedProxyQuota = useMemo(() => {
+    if (!proxyView?.records) return null
+    return parseQuotaFromProxyNames(
+      Object.values(proxyView.records).map((node) => node.name),
+    )
+  }, [proxyView])
+
+  const providerSubInfo = useMemo(() => {
+    if (!proxyView?.providers?.length) return null
+    return (
+      proxyView.providers.find(
+        (p) => p.subscriptionInfo && p.subscriptionInfo.total > 0,
+      )?.subscriptionInfo ?? null
+    )
+  }, [proxyView])
+
+  const quotaView = useMemo(() => {
+    // 1. Official Subscription-Userinfo header (current.extra) or proxy-provider subscriptionInfo
+    const headerInfo =
+      current.extra && current.extra.total > 0 ? current.extra : providerSubInfo
+    if (headerInfo && headerInfo.total > 0) {
+      const used = Math.max(0, (headerInfo.upload || 0) + (headerInfo.download || 0))
+      const total = headerInfo.total
+      const remain = Math.max(0, total - used)
+      const pct = Math.max(0, Math.min(100, Math.round((remain / total) * 100)))
+      return {
+        kind: 'traffic' as const,
+        source: 'native' as const,
+        valueText: `${formatTrafficLabel(remain)} / ${formatTrafficLabel(total)}`,
+        tooltip: `订阅原生提供 · 已用 ${formatTrafficLabel(used)} / 总计 ${formatTrafficLabel(total)}`,
+        remainPercent: pct,
+        canSetCustomTotal: false,
+        customUnit: 'GB',
+        expireText: headerInfo.expire > 0 ? parseExpire(headerInfo.expire) : null,
+        resetText: parsedProxyQuota?.resetDaysText ?? null,
+      }
+    }
+
+    // 2. Info nodes embedded in YAML proxies (e.g. "剩余流量：60.25 GB")
+    if (parsedProxyQuota && parsedProxyQuota.remainBytes !== null) {
+      const remain = parsedProxyQuota.remainBytes
+      const effectiveTotal =
+        parsedProxyQuota.totalBytes ??
+        (customTotal ? customTotal * 1024 * 1024 * 1024 : null)
+      const pct =
+        effectiveTotal && effectiveTotal > 0
+          ? Math.max(0, Math.min(100, Math.round((remain / effectiveTotal) * 100)))
+          : null
+      return {
+        kind: 'traffic' as const,
+        source: 'parsed' as const,
+        valueText: effectiveTotal
+          ? `${formatTrafficLabel(remain)} / ${formatTrafficLabel(effectiveTotal)}`
+          : formatTrafficLabel(remain),
+        tooltip: effectiveTotal
+          ? `节点解析 · 剩余 ${formatTrafficLabel(remain)} / 套餐总量 ${formatTrafficLabel(effectiveTotal)}`
+          : '节点解析 · 该订阅仅在节点名中返回剩余流量，点击右侧可设置套餐总量(GB)以显示百分比',
+        remainPercent: pct,
+        canSetCustomTotal: parsedProxyQuota.totalBytes === null,
+        customUnit: 'GB',
+        expireText:
+          (current.extra?.expire && current.extra.expire > 0
+            ? parseExpire(current.extra.expire)
+            : null) ?? parsedProxyQuota.expireDateText,
+        resetText: parsedProxyQuota.resetDaysText,
+      }
+    }
+
+    // 3. Time-only subscription info node (e.g. "剩余: 201天12小时41分钟")
+    if (parsedProxyQuota && parsedProxyQuota.remainTimeText && parsedProxyQuota.remainDays !== null) {
+      const pct =
+        customTotal && customTotal > 0
+          ? Math.max(0, Math.min(100, Math.round((parsedProxyQuota.remainDays / customTotal) * 100)))
+          : null
+      return {
+        kind: 'time' as const,
+        source: 'parsed' as const,
+        valueText: customTotal
+          ? `${parsedProxyQuota.remainTimeText} / ${customTotal}天`
+          : parsedProxyQuota.remainTimeText,
+        tooltip: customTotal
+          ? `节点解析 · 剩余 ${parsedProxyQuota.remainTimeText} / 总周期 ${customTotal} 天`
+          : '节点解析 · 该订阅按时长计费且未返回总天数，点击右侧可设置套餐总天数(如 365)以显示百分比',
+        remainPercent: pct,
+        canSetCustomTotal: true,
+        customUnit: '天',
+        expireText:
+          (current.extra?.expire && current.extra.expire > 0
+            ? parseExpire(current.extra.expire)
+            : null) ?? parsedProxyQuota.expireDateText,
+        resetText: parsedProxyQuota.resetDaysText,
+      }
+    }
+
+    // 4. Subscription provides no quota info
+    return {
+      kind: 'none' as const,
+      source: 'none' as const,
+      valueText: '当前订阅未提供',
+      tooltip: '当前订阅未返回 Subscription-Userinfo 流量头或余量节点',
+      remainPercent: null as number | null,
+      canSetCustomTotal: false,
+      customUnit: 'GB',
+      expireText:
+        (current.extra?.expire && current.extra.expire > 0
+          ? parseExpire(current.extra.expire)
+          : null) ?? parsedProxyQuota?.expireDateText ?? null,
+      resetText: parsedProxyQuota?.resetDaysText ?? null,
+    }
+  }, [current.extra, providerSubInfo, parsedProxyQuota, customTotal])
+
+  const barAccentColor =
+    quotaView.source === 'native'
+      ? theme.palette.primary.main
+      : quotaView.source === 'parsed'
+        ? theme.palette.success.main
+        : theme.palette.text.disabled
+
+  const barTrackColor =
+    quotaView.remainPercent === null
+      ? theme.palette.mode === 'dark'
+        ? 'rgba(255,255,255,0.16)'
+        : 'rgba(0,0,0,0.12)'
+      : quotaView.source === 'native'
+        ? alpha(theme.palette.primary.main, 0.16)
+        : alpha(theme.palette.success.main, 0.16)
+
+  const legendTooltipContent = (
+    <Box sx={{ p: 0.4, maxWidth: 280, display: 'flex', flexDirection: 'column', gap: 0.7 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.8 }}>
+        <Box
+          sx={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            bgcolor: theme.palette.primary.main,
+            mt: 0.55,
+            flexShrink: 0,
+          }}
+        />
+        <Typography variant="caption" sx={{ color: 'inherit', lineHeight: 1.45 }}>
+          <b>蓝色条</b>：订阅原生提供（机场通过标准 Subscription-Userinfo 流量头直接返回已用与总量，自动计算余量）
+        </Typography>
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.8 }}>
+        <Box
+          sx={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            bgcolor: theme.palette.success.main,
+            mt: 0.55,
+            flexShrink: 0,
+          }}
+        />
+        <Typography variant="caption" sx={{ color: 'inherit', lineHeight: 1.45 }}>
+          <b>绿色条</b>：节点智能解析（订阅未带标准流量头时，自动识别节点名里的剩余流量或时长，可手动填总量计算百分比）
+        </Typography>
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.8 }}>
+        <Box
+          sx={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            bgcolor: '#9e9e9e',
+            mt: 0.55,
+            flexShrink: 0,
+          }}
+        />
+        <Typography variant="caption" sx={{ color: 'inherit', lineHeight: 1.45 }}>
+          <b>灰色条</b>：暂无百分比（当前订阅未返回余量信息，或尚未填写套餐总量，显示 --%）
+        </Typography>
+      </Box>
+      <Typography
+        variant="caption"
+        sx={{
+          color: 'inherit',
+          opacity: 0.82,
+          borderTop: '1px solid rgba(255,255,255,0.18)',
+          pt: 0.5,
+          lineHeight: 1.4,
+        }}
+      >
+        当前：{quotaView.tooltip}
+      </Typography>
+    </Box>
+  )
+
+  const handleSaveCustomTotal = () => {
+    const trimmed = totalInput.trim()
+    if (!trimmed) {
+      try {
+        localStorage.removeItem(storageKey)
+      } catch {}
+      setCustomTotal(null)
+      setEditingTotal(false)
+      return
+    }
+    const parsed = parseFloat(trimmed)
+    if (Number.isFinite(parsed) && parsed > 0) {
+      try {
+        localStorage.setItem(storageKey, String(parsed))
+      } catch {}
+      setCustomTotal(parsed)
+    }
+    setEditingTotal(false)
+  }
 
   return (
     <Box>
-      <Stack spacing={2}>
+      <Stack spacing={1.8}>
         {current.url && (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <DnsOutlined fontSize="small" color="action" />
@@ -182,50 +548,169 @@ const ProfileDetails = ({
           </Stack>
         )}
 
-        {current.extra && (
-          <>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <SpeedOutlined fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">
-                {t('shared.labels.usedTotal')}:{' '}
-                <Box component="span" sx={{ fontWeight: 'medium' }}>
-                  {parseTraffic(usedTraffic)} /{' '}
-                  {parseTraffic(current.extra.total)}
-                </Box>
-              </Typography>
-            </Stack>
-
-            {current.extra.expire > 0 && (
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <EventOutlined fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  {t('shared.labels.expireTime')}:{' '}
-                  <Box component="span" sx={{ fontWeight: 'medium' }}>
-                    {parseExpire(current.extra.expire)}
+        {/* Unified Remaining Quota Bar (Blue = Native Header, Green = Parsed Node) + Circle Help Legend */}
+        <Box>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}
+          >
+            <Tooltip title={quotaView.tooltip} arrow placement="top">
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center', minWidth: 0, flex: 1 }}
+              >
+                <SpeedOutlined
+                  fontSize="small"
+                  sx={{
+                    color:
+                      quotaView.source !== 'none'
+                        ? barAccentColor
+                        : 'action.active',
+                    flexShrink: 0,
+                  }}
+                />
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  剩余余量:{' '}
+                  <Box
+                    component="span"
+                    sx={{
+                      fontWeight: 'medium',
+                      color:
+                        quotaView.kind !== 'none'
+                          ? 'text.primary'
+                          : 'text.disabled',
+                    }}
+                  >
+                    {quotaView.valueText}
                   </Box>
                 </Typography>
               </Stack>
+            </Tooltip>
+
+            {quotaView.canSetCustomTotal && !editingTotal && (
+              <Tooltip
+                title={`设置套餐总${quotaView.customUnit}以显示百分比`}
+                arrow
+              >
+                <Link
+                  component="button"
+                  underline="hover"
+                  onClick={() => {
+                    setTotalInput(customTotal ? String(customTotal) : '')
+                    setEditingTotal(true)
+                  }}
+                  sx={{
+                    fontSize: 12,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 0.3,
+                    flexShrink: 0,
+                    color: barAccentColor,
+                  }}
+                >
+                  <EditOutlined sx={{ fontSize: 13 }} />
+                  {customTotal ? '改总量' : `设总${quotaView.customUnit}`}
+                </Link>
+              </Tooltip>
             )}
 
-            <Box sx={{ mt: 1 }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ mb: 0.5, display: 'block' }}
-              >
-                {trafficPercentage}%
-              </Typography>
-              <LinearProgress
-                variant="determinate"
-                value={trafficPercentage}
-                sx={{
-                  height: 8,
+            {editingTotal && (
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
+                <TextField
+                  size="small"
+                  type="number"
+                  placeholder={quotaView.customUnit === 'GB' ? '如 100' : '如 365'}
+                  value={totalInput}
+                  onChange={(e) => setTotalInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSaveCustomTotal()
+                    if (e.key === 'Escape') setEditingTotal(false)
+                  }}
+                  autoFocus
+                  slotProps={{
+                    htmlInput: {
+                      min: 1,
+                      style: { padding: '2px 6px', fontSize: 12, width: 64 },
+                    },
+                  }}
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {quotaView.customUnit}
+                </Typography>
+                <IconButton
+                  size="small"
+                  color="success"
+                  onClick={handleSaveCustomTotal}
+                  sx={{ p: 0.3 }}
+                >
+                  <CheckRounded sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Stack>
+            )}
+          </Stack>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LinearProgress
+              variant="determinate"
+              value={quotaView.remainPercent ?? 0}
+              sx={{
+                flex: 1,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: barTrackColor,
+                '& .MuiLinearProgress-bar': {
                   borderRadius: 4,
-                  backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                  backgroundColor: barAccentColor,
+                },
+              }}
+            />
+            <Typography
+              variant="caption"
+              sx={{
+                fontFamily: 'monospace',
+                fontWeight: 700,
+                minWidth: 36,
+                textAlign: 'right',
+                color:
+                  quotaView.remainPercent !== null
+                    ? barAccentColor
+                    : 'text.disabled',
+              }}
+            >
+              {quotaView.remainPercent !== null
+                ? `${quotaView.remainPercent}%`
+                : '--%'}
+            </Typography>
+            <Tooltip title={legendTooltipContent} arrow placement="top">
+              <HelpOutlineRounded
+                sx={{
+                  fontSize: 15,
+                  color: 'text.secondary',
+                  cursor: 'help',
+                  flexShrink: 0,
+                  opacity: 0.78,
+                  transition: 'opacity 0.15s',
+                  '&:hover': { opacity: 1, color: 'text.primary' },
                 }}
               />
-            </Box>
-          </>
+            </Tooltip>
+          </Box>
+        </Box>
+
+        {(quotaView.expireText || quotaView.resetText) && (
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <EventOutlined fontSize="small" color="action" />
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {quotaView.expireText ? `${t('shared.labels.expireTime')}: ` : ''}
+              <Box component="span" sx={{ fontWeight: 'medium' }}>
+                {[quotaView.expireText, quotaView.resetText]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Box>
+            </Typography>
+          </Stack>
         )}
       </Stack>
     </Box>
@@ -371,6 +856,7 @@ export const HomeProfileCard = ({
     >
       {current ? (
         <ProfileDetails
+          key={current.uid ?? 'default'}
           current={current}
           onUpdateProfile={onUpdateProfile}
           updating={updating}

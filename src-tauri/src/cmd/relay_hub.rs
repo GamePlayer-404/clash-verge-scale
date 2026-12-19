@@ -149,16 +149,80 @@ pub struct RelayEntryProbe {
     pub alive: bool,
 }
 
+fn is_tun_or_benchmark_v4(v4: std::net::Ipv4Addr) -> bool {
+    let o = v4.octets();
+    // 198.18.0.0/15 is Mihomo/Clash TUN fake-ip & RFC 2544 benchmark range
+    (o[0] == 198 && (o[1] == 18 || o[1] == 19)) || v4.is_loopback() || v4.is_link_local() || v4.is_unspecified()
+}
+
+fn is_virtual_iface_name(name: &str) -> bool {
+    let lc = name.to_ascii_lowercase();
+    [
+        "meta",
+        "mihomo",
+        "clash",
+        "wintun",
+        "utun",
+        "tun",
+        "tap",
+        "vethernet",
+        "wsl",
+        "hyper-v",
+        "docker",
+        "vmware",
+        "virtualbox",
+        "vbox",
+        "zerotier",
+        "tailscale",
+        "loopback",
+    ]
+    .iter()
+    .any(|kw| lc.contains(kw))
+}
+
 fn detect_lan_ip() -> String {
+    // 1. Fast UDP route check — only accept when NOT hijacked by TUN (198.18.0.0/15)
     if let Ok(sock) = UdpSocket::bind("0.0.0.0:0")
         && sock.connect("223.5.5.5:53").is_ok()
         && let Ok(addr) = sock.local_addr()
+        && let IpAddr::V4(v4) = addr.ip()
+        && !is_tun_or_benchmark_v4(v4)
+        && v4.is_private()
     {
-        let ip = addr.ip().to_string();
-        if !ip.starts_with("127.") {
-            return ip;
+        return v4.to_string();
+    }
+
+    // 2. Enumerate real physical network interfaces (works cleanly even when TUN mode is enabled!)
+    use network_interface::NetworkInterfaceConfig as _;
+    if let Ok(ifaces) = network_interface::NetworkInterface::show() {
+        let mut candidates: Vec<(u8, String)> = Vec::new();
+        for iface in ifaces {
+            let is_virt = is_virtual_iface_name(&iface.name);
+            for addr in iface.addr {
+                if let network_interface::Addr::V4(v4_addr) = addr {
+                    let ip = v4_addr.ip;
+                    if is_tun_or_benchmark_v4(ip) || !ip.is_private() {
+                        continue;
+                    }
+                    let o = ip.octets();
+                    let range_rank: u8 = if o[0] == 192 && o[1] == 168 {
+                        0
+                    } else if o[0] == 10 {
+                        1
+                    } else {
+                        2
+                    };
+                    let prio = if is_virt { 10 + range_rank } else { range_rank };
+                    candidates.push((prio, ip.to_string()));
+                }
+            }
+        }
+        candidates.sort_by_key(|(p, _)| *p);
+        if let Some((_, best)) = candidates.into_iter().next() {
+            return best;
         }
     }
+
     "127.0.0.1".to_owned()
 }
 
@@ -900,7 +964,12 @@ async fn load_active_profile_snapshot() -> Option<ActiveProfileSnapshot> {
     let mut raw_yaml_bytes: Option<Vec<u8>> = None;
 
     if let Some(item) = current_item {
-        if let Some(n) = item.name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(n) = item
+            .name
+            .as_deref()
+            .map(|s| s.trim().trim_matches('"').trim_matches('\'').trim())
+            .filter(|s| !s.is_empty())
+        {
             name = n.to_owned();
         }
         if let Some(ts) = item.updated

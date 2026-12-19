@@ -110,6 +110,7 @@ pub mod validate;
 pub mod verge;
 pub mod webdav;
 pub mod relay_hub;
+pub mod traffic_diag;
 
 // Re-export all command functions for backwards compatibility
 pub use app::*;
@@ -129,6 +130,7 @@ pub use uwp::*;
 pub use verge::*;
 pub use webdav::*;
 pub use relay_hub::*;
+pub use traffic_diag::*;
 
 pub trait StringifyErr<T> {
     fn stringify_err(self) -> CmdResult<T>;

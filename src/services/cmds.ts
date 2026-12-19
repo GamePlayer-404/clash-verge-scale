@@ -32,6 +32,9 @@ export type {
   RelayHubOverview,
   RelayServerStatus,
   RelayUpdateResult,
+  EgressIpProfile,
+  RouteSegmentCheck_Serialize,
+  TrafficMapDiagnosis_Serialize,
 } from './bindings'
 
 export async function copyClashEnv() {
@@ -530,4 +533,20 @@ export async function relayHubSaveToken(token: string) {
 
 export async function relayHubOpenTarget(target: string) {
   return commands.relayHubOpenTarget(target)
+}
+
+export async function trafficMapDiagnose(
+  nodeName: string | null,
+  claimedIso: string | null,
+  claimedCity: string | null,
+  originLat: number,
+  originLon: number,
+) {
+  return commands.trafficMapDiagnose(
+    nodeName,
+    claimedIso,
+    claimedCity,
+    originLat,
+    originLon,
+  )
 }
