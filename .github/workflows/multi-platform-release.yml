@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Target release tag (e.g. v1.0.0)'
+        description: 'Target release tag (e.g. v1.1.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.0'
         type: string
       skip_windows_x64:
         description: 'Skip Windows x64 build (useful when backfilling existing Windows x64 release)'
@@ -77,7 +77,8 @@ jobs:
           echo "release_id=$REL_ID" >> "$GITHUB_OUTPUT"
 
           ALL_TARGETS='[
-            {"id":"win-x64","label":"Windows x64","os":"windows-latest","target":"x86_64-pc-windows-msvc"},
+            {"id":"win-x64","label":"Windows x64 (64-bit)","os":"windows-latest","target":"x86_64-pc-windows-msvc"},
+            {"id":"win-x86","label":"Windows x86 (32-bit)","os":"windows-latest","target":"i686-pc-windows-msvc"},
             {"id":"win-arm64","label":"Windows ARM64","os":"windows-latest","target":"aarch64-pc-windows-msvc"},
             {"id":"macos-arm64","label":"macOS Apple Silicon (arm64)","os":"macos-latest","target":"aarch64-apple-darwin"},
             {"id":"macos-x64","label":"macOS Intel (x64)","os":"macos-latest","target":"x86_64-apple-darwin"},

@@ -20,7 +20,7 @@
 
 ## 项目简介
 
-**Clash Verge Scale**（`v1.0.0`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
+**Clash Verge Scale**（`v1.1.0`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
 
 - **零迁移成本无缝替代**：100% 沿用原版配置目录、订阅结构、Mihomo 内核及明暗主题配色（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`），退出原版直接安装即可完整继承原有订阅与规则设置。
 - **独立安全自动更新**：内置 Clash Verge Scale 专属 Minisign 签名校验与更新源（支持 GitHub 主源与加速镜像），可在客户端内一键检查并平滑升级后续版本，不会被上游原版更新覆盖。
@@ -61,9 +61,12 @@
 
 前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载对应系统的安装包：
 
-### Windows（x64 / ARM64）
+### Windows（64 位 x64 / 32 位 x86 / ARM64）
 1. 先完全退出正在运行的旧版 Clash Verge Scale。
-2. 双击运行 `*-x64-setup.exe`（常规 Intel/AMD 64 位）或 `*_arm64-setup.exe`（ARM64 设备）按向导完成安装。
+2. 按系统架构下载对应安装包双击运行：
+   - **64 位常规电脑（推荐）**：`*_x64-setup.exe`
+   - **32 位老电脑（x86）**：`*_x86-setup.exe`
+   - **ARM64 设备**：`*_arm64-setup.exe`
 3. 启动后将**自动继承原有的全部订阅、节点与规则配置**：
    - **系统代理**：开箱即用，支持直接以 Sidecar 模式运行。
    - **TUN 虚拟网卡模式**：若原系统安装过旧版服务（如 2.5.x），进入「设置 → Clash 设置 → 服务模式」点击一次 **重新安装服务**，即可升级为内置配套的 `v2.8.2` 服务程序。
