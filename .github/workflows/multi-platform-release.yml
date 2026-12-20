@@ -1,0 +1,207 @@
+name: Multi-Platform Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Target release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+      skip_windows_x64:
+        description: 'Skip Windows x64 build (useful when backfilling existing Windows x64 release)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: short
+  HUSKY: 0
+
+concurrency:
+  group: 'scale-multi-platform-${{ github.event.inputs.tag_name || github.ref_name }}'
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare Target Release
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
+      release_id: ${{ steps.resolve.outputs.release_id }}
+      has_win_x64: ${{ steps.resolve.outputs.has_win_x64 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Ensure GitHub Release exists for tag
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          REF_TAG: ${{ github.ref_name }}
+        run: |
+          TAG="${INPUT_TAG:-$REF_TAG}"
+          echo "Resolved release tag: $TAG"
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json 2>/dev/null; then
+            REL_ID=$(jq -r '.id' release.json)
+            HAS_X64=$(jq -r '[.assets[].name | endswith("x64-setup.exe")] | any' release.json)
+            echo "Found existing release ID: $REL_ID (has_win_x64=$HAS_X64)"
+          else
+            echo "Creating new release for $TAG..."
+            IS_PRE="false"
+            if [[ "$TAG" == *-* ]]; then
+              IS_PRE="true"
+            fi
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/releases" \
+              -f tag_name="$TAG" \
+              -f name="Clash Verge Scale $TAG" \
+              -f body="Clash Verge Scale $TAG multi-platform release." \
+              -F draft=false \
+              -F prerelease="$IS_PRE" > release.json
+            REL_ID=$(jq -r '.id' release.json)
+            HAS_X64="false"
+            echo "Created release ID: $REL_ID"
+          fi
+
+          echo "release_id=$REL_ID" >> "$GITHUB_OUTPUT"
+          echo "has_win_x64=$HAS_X64" >> "$GITHUB_OUTPUT"
+
+  build-matrix:
+    name: Build (${{ matrix.label }})
+    needs: [prepare]
+    if: >-
+      !(matrix.id == 'win-x64' && (github.event.inputs.skip_windows_x64 == 'true' || needs.prepare.outputs.has_win_x64 == 'true'))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: win-x64
+            label: Windows x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - id: win-arm64
+            label: Windows ARM64
+            os: windows-latest
+            target: aarch64-pc-windows-msvc
+          - id: macos-arm64
+            label: macOS Apple Silicon (arm64)
+            os: macos-latest
+            target: aarch64-apple-darwin
+          - id: macos-x64
+            label: macOS Intel (x64)
+            os: macos-latest
+            target: x86_64-apple-darwin
+          - id: linux-x64
+            label: Linux x64 (deb & rpm)
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - id: linux-arm64
+            label: Linux ARM64 (deb & rpm)
+            os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout tag source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag_name }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.100.1'
+          targets: ${{ matrix.target }}
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: 'scale-v1-rust'
+          shared-key: 'rust-${{ matrix.os }}-${{ matrix.target }}'
+          workspaces: |
+            . -> target
+          cache-all-crates: true
+          cache-workspace-crates: true
+
+      - name: Install Linux system dependencies
+        if: startsWith(matrix.os, 'ubuntu-')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxslt1.1 \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            rpm \
+            file
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies & run prebuild
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm i
+          pnpm run prebuild ${{ matrix.target }}
+
+      - name: Build & upload signed Tauri bundles
+        uses: tauri-apps/tauri-action@v1
+        env:
+          NODE_OPTIONS: '--max_old_space_size=4096'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          tauriScript: pnpm
+          args: --target ${{ matrix.target }}
+          uploadUpdaterJson: false
+
+  publish-updater:
+    name: Publish Multi-Platform Auto-Updater Manifest
+    needs: [prepare, build-matrix]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm i
+
+      - name: Generate & upload update.json and update-proxy.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag_name }}
+        run: pnpm updater

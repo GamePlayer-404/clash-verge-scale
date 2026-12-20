@@ -13,7 +13,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License" /></a>
   <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/Rust-Tokio-orange?style=flat-square" alt="Rust" />
-  <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?style=flat-square" alt="Windows" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0078D6?style=flat-square" alt="Platforms" />
 </p>
 
 ---
@@ -57,16 +57,28 @@
 
 ---
 
-## 安装与升级（Windows x64）
+## 安装与升级（全平台支持：Windows / macOS / Linux）
 
-前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载最新 `Clash-Verge-Scale-v1.0.0-x64-setup.exe` 安装包：
+前往 [Releases](https://github.com/GamePlayer-404/clash-verge-scale/releases) 下载对应系统的安装包：
 
+### Windows（x64 / ARM64）
 1. 先完全退出正在运行的旧版 Clash Verge Scale。
-2. 双击运行安装包按向导完成安装（支持中英文界面、自选安装目录、桌面/开始菜单快捷方式与控制面板卸载，无需管理员权限）。
+2. 双击运行 `*-x64-setup.exe`（常规 Intel/AMD 64 位）或 `*_arm64-setup.exe`（ARM64 设备）按向导完成安装。
 3. 启动后将**自动继承原有的全部订阅、节点与规则配置**：
    - **系统代理**：开箱即用，支持直接以 Sidecar 模式运行。
    - **TUN 虚拟网卡模式**：若原系统安装过旧版服务（如 2.5.x），进入「设置 → Clash 设置 → 服务模式」点击一次 **重新安装服务**，即可升级为内置配套的 `v2.8.2` 服务程序。
    - **后续自动更新**：自 `v1.0.0` 起，可在「设置」内直接点击检查更新完成一键升级。
+
+### macOS（Apple Silicon M 芯片 / Intel）
+1. Apple M 系列芯片下载 `*_aarch64.dmg`，Intel 芯片下载 `*_x64.dmg`，打开后将 **Clash Verge Scale.app** 拖入 `Applications` 文件夹。
+2. 首次启动若提示“已损坏 / 无法验证开发者”（开源项目未使用付费 Apple 开发者证书公证），在终端执行一次以下命令即可正常打开：
+   ```bash
+   sudo xattr -rd com.apple.quarantine "/Applications/Clash Verge Scale.app"
+   ```
+
+### Linux（x64 / ARM64）
+- **Debian / Ubuntu 系**：下载 `*_amd64.deb` 或 `*_arm64.deb`，执行 `sudo apt install ./Clash.Verge.Scale_*_amd64.deb`。
+- **Fedora / RHEL 系**：下载 `*.x86_64.rpm` 或 `*.aarch64.rpm`，执行 `sudo dnf install ./Clash.Verge.Scale-*.x86_64.rpm`。
 
 ---
 

@@ -42,10 +42,18 @@ async function resolveUpdater() {
 
   const preReleaseRegex = /^(alpha|beta|rc|pre)$/i
 
-  const { data: latestRelease } =
-    await github.rest.repos.getLatestRelease(options)
-  const stableTag = { name: latestRelease.tag_name }
-  const preReleaseTag = tags.find((t) => preReleaseRegex.test(t.name))
+  const explicitTag = process.env.RELEASE_TAG?.trim()
+  let stableTag
+  if (explicitTag) {
+    stableTag = { name: explicitTag }
+  } else {
+    const { data: latestRelease } =
+      await github.rest.repos.getLatestRelease(options)
+    stableTag = { name: latestRelease.tag_name }
+  }
+  const preReleaseTag = explicitTag
+    ? undefined
+    : tags.find((t) => preReleaseRegex.test(t.name))
 
   console.log('All tags:', tags.map((t) => t.name).join(', '))
   console.log('Stable tag:', stableTag ? stableTag.name : 'None found')
@@ -78,7 +86,9 @@ async function processRelease(github, options, tag, isAlpha) {
     )
     const releaseUrl = `https://github.com/${options.owner}/${options.repo}/releases/tag/${tag.name}`
 
+    const cleanVersion = tag.name.replace(/^v/i, '')
     const updateData = {
+      version: cleanVersion,
       name: tag.name,
       notes: `${notes}\n\n**[See More](${releaseUrl})**`,
       pub_date: new Date().toISOString(),
@@ -181,7 +191,7 @@ async function processRelease(github, options, tag, isAlpha) {
         updateData.platforms['linux-x86'].signature = sig
         updateData.platforms['linux-x86-deb'].signature = sig
         updateData.platforms['linux-i686'].signature = sig
-        updateData.platforms['linux-i686-deb'].signature = browser_download_url
+        updateData.platforms['linux-i686-deb'].signature = sig
       }
       if (name.endsWith('i386.rpm')) {
         updateData.platforms['linux-x86-rpm'].url = browser_download_url
@@ -260,7 +270,7 @@ async function processRelease(github, options, tag, isAlpha) {
     Object.entries(updateDataNew.platforms).forEach(([key, value]) => {
       if (value.url) {
         updateDataNew.platforms[key].url =
-          `https://update.hwdns.net/${value.url}`
+          `https://gh-proxy.org/${value.url}`
       } else {
         console.log(`[Error]: updateDataNew.platforms.${key} is null`)
       }
@@ -293,10 +303,10 @@ async function processRelease(github, options, tag, isAlpha) {
             ...options,
             tag_name: releaseTag,
             name: isAlpha
-              ? 'Auto-update Alpha Channel'
-              : 'Auto-update Stable Channel',
-            body: `This release contains the update information for ${isAlpha ? 'alpha' : 'stable'} channel.`,
-            prerelease: isAlpha,
+              ? 'Clash Verge Scale Auto-Updater (Alpha)'
+              : 'Clash Verge Scale Auto-Updater Manifest',
+            body: `Tauri v2 signed auto-updater manifest for ${isAlpha ? 'alpha' : 'stable'} channel.`,
+            prerelease: true,
           })
           updateRelease = createResponse.data
           console.log(
@@ -363,7 +373,7 @@ async function getSignature(url) {
     headers: { 'Content-Type': 'application/octet-stream' },
   })
 
-  return response.text()
+  return (await response.text()).trim()
 }
 
 resolveUpdater().catch(console.error)

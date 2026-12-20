@@ -9,8 +9,7 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
-      "icons/icon.ico",
-      "icons/Assets.car"
+      "icons/icon.ico"
     ],
     "resources": ["resources"],
     "publisher": "GamePlayer-404",
@@ -34,7 +33,7 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIxNTAxRDQ1Qzc4MkU5QTQKUldTazZZTEhSUjFRSWF6RXpIQm9DTWRLeFhDWjhsRlBOZE14NyttM0F4REFpN2VzTHdpVCsyZGkK",
       "endpoints": [
         "https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update.json",
-        "https://gh-proxy.org/https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update.json"
+        "https://gh-proxy.org/https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update-proxy.json"
       ],
       "windows": {
         "installMode": "passive"
