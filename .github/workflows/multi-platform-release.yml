@@ -26,7 +26,7 @@ env:
   HUSKY: 0
 
 concurrency:
-  group: 'scale-multi-platform-${{ github.event.inputs.tag_name || github.ref_name }}'
+  group: 'scale-multi-platform-${{ github.ref_name }}'
   cancel-in-progress: false
 
 jobs:
@@ -36,16 +36,17 @@ jobs:
     outputs:
       tag_name: ${{ steps.resolve.outputs.tag_name }}
       release_id: ${{ steps.resolve.outputs.release_id }}
-      has_win_x64: ${{ steps.resolve.outputs.has_win_x64 }}
+      matrix: ${{ steps.resolve.outputs.matrix }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Ensure GitHub Release exists for tag
+      - name: Resolve release & compute build matrix
         id: resolve
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          SKIP_WIN_X64_INPUT: ${{ github.event.inputs.skip_windows_x64 }}
           REF_TAG: ${{ github.ref_name }}
         run: |
           TAG="${INPUT_TAG:-$REF_TAG}"
@@ -74,41 +75,31 @@ jobs:
           fi
 
           echo "release_id=$REL_ID" >> "$GITHUB_OUTPUT"
-          echo "has_win_x64=$HAS_X64" >> "$GITHUB_OUTPUT"
+
+          ALL_TARGETS='[
+            {"id":"win-x64","label":"Windows x64","os":"windows-latest","target":"x86_64-pc-windows-msvc"},
+            {"id":"win-arm64","label":"Windows ARM64","os":"windows-latest","target":"aarch64-pc-windows-msvc"},
+            {"id":"macos-arm64","label":"macOS Apple Silicon (arm64)","os":"macos-latest","target":"aarch64-apple-darwin"},
+            {"id":"macos-x64","label":"macOS Intel (x64)","os":"macos-latest","target":"x86_64-apple-darwin"},
+            {"id":"linux-x64","label":"Linux x64 (deb & rpm)","os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},
+            {"id":"linux-arm64","label":"Linux ARM64 (deb & rpm)","os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"}
+          ]'
+
+          if [[ "$SKIP_WIN_X64_INPUT" == "true" || "$HAS_X64" == "true" ]]; then
+            MATRIX_JSON=$(echo "$ALL_TARGETS" | jq -c '{include: map(select(.id != "win-x64"))}')
+          else
+            MATRIX_JSON=$(echo "$ALL_TARGETS" | jq -c '{include: .}')
+          fi
+
+          echo "Computed matrix: $MATRIX_JSON"
+          echo "matrix=$MATRIX_JSON" >> "$GITHUB_OUTPUT"
 
   build-matrix:
     name: Build (${{ matrix.label }})
     needs: [prepare]
-    if: >-
-      !(matrix.id == 'win-x64' && (github.event.inputs.skip_windows_x64 == 'true' || needs.prepare.outputs.has_win_x64 == 'true'))
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - id: win-x64
-            label: Windows x64
-            os: windows-latest
-            target: x86_64-pc-windows-msvc
-          - id: win-arm64
-            label: Windows ARM64
-            os: windows-latest
-            target: aarch64-pc-windows-msvc
-          - id: macos-arm64
-            label: macOS Apple Silicon (arm64)
-            os: macos-latest
-            target: aarch64-apple-darwin
-          - id: macos-x64
-            label: macOS Intel (x64)
-            os: macos-latest
-            target: x86_64-apple-darwin
-          - id: linux-x64
-            label: Linux x64 (deb & rpm)
-            os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-          - id: linux-arm64
-            label: Linux ARM64 (deb & rpm)
-            os: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
 
     runs-on: ${{ matrix.os }}
     steps:
