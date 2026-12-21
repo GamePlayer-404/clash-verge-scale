@@ -1,6 +1,6 @@
 [package]
 name = "clash-verge"
-version = "1.1.0"
+version = "1.2.0"
 description = "Clash Verge Scale"
 authors = ["zzzgydi", "Tunglies", "wonfen", "MystiPanda", "GamePlayer-404"]
 license = "GPL-3.0-only"

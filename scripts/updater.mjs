@@ -81,9 +81,12 @@ async function processRelease(github, options, tag, isAlpha) {
       tag: tag.name,
     })
 
-    const notes = await resolveUpdateLog(tag.name).catch(() =>
-      resolveUpdateLogDefault().catch(() => 'No changelog available'),
-    )
+    const releaseBody = release.body?.trim()
+    const notes = releaseBody
+      ? releaseBody
+      : await resolveUpdateLog(tag.name).catch(() =>
+          resolveUpdateLogDefault().catch(() => 'No changelog available'),
+        )
     const releaseUrl = `https://github.com/${options.owner}/${options.repo}/releases/tag/${tag.name}`
 
     const cleanVersion = tag.name.replace(/^v/i, '')

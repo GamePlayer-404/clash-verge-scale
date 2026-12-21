@@ -6,6 +6,7 @@ import {
   ContentCopyRounded,
   MyLocationRounded,
   PublicRounded,
+  RefreshRounded,
   SwapHorizRounded,
   TroubleshootRounded,
   VisibilityOffOutlined,
@@ -28,6 +29,7 @@ import {
   Select,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
   Typography,
   alpha,
   useTheme,
@@ -48,6 +50,8 @@ import {
   getProxyView,
   switchProxyNode,
   trafficMapDiagnose,
+  trafficMapLocateOrigin,
+  type OriginLocation_Serialize,
   type TrafficMapDiagnosis_Serialize,
 } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
@@ -184,8 +188,42 @@ function resolvePrimaryActiveProxy(
   }
 }
 
-const ORIGIN_STORAGE_KEY = 'verge_custom_map_origin'
+const ORIGIN_STORAGE_KEY = 'verge_custom_map_origin_mode'
+const AUTO_ORIGIN_CACHE_KEY = 'verge_custom_map_auto_origin'
 const AUTO_DIAG_STORAGE_KEY = 'verge_custom_map_auto_diag'
+
+interface AutoOriginState {
+  name: string
+  full: string
+  lat: number
+  lon: number
+  iso: string
+  isp: string
+}
+
+function loadCachedAutoOrigin(): AutoOriginState | null {
+  try {
+    const raw = localStorage.getItem(AUTO_ORIGIN_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<AutoOriginState>
+    if (
+      typeof parsed.name === 'string' &&
+      parsed.name &&
+      typeof parsed.lat === 'number' &&
+      typeof parsed.lon === 'number'
+    ) {
+      return {
+        name: parsed.name,
+        full: typeof parsed.full === 'string' && parsed.full ? parsed.full : `中国 · ${parsed.name}`,
+        lat: parsed.lat,
+        lon: parsed.lon,
+        iso: typeof parsed.iso === 'string' && parsed.iso ? parsed.iso : 'CHN',
+        isp: typeof parsed.isp === 'string' ? parsed.isp : '',
+      }
+    }
+  } catch {}
+  return null
+}
 
 function maskIpAddress(ip: string): string {
   if (!ip) return '--'
@@ -230,11 +268,13 @@ const TrafficMapPage = () => {
 
   const [originKey, setOriginKey] = useState<string>(() => {
     try {
-      return localStorage.getItem(ORIGIN_STORAGE_KEY) || 'nanjing'
+      return localStorage.getItem(ORIGIN_STORAGE_KEY) || 'auto'
     } catch {
-      return 'nanjing'
+      return 'auto'
     }
   })
+  const [autoOrigin, setAutoOrigin] = useState<AutoOriginState | null>(() => loadCachedAutoOrigin())
+  const [locatingOrigin, setLocatingOrigin] = useState<boolean>(false)
 
   // 'live' follows Clash Verge active proxy; 'node:<name>' previews a real node; 'preset:<key>' previews preset city
   const [selection, setSelection] = useState<string>('live')
@@ -254,10 +294,65 @@ const TrafficMapPage = () => {
   const [diagCache, setDiagCache] = useState<Record<string, TrafficMapDiagnosis_Serialize>>({})
   const autoDiagInFlightRef = useRef<string | null>(null)
 
-  const origin = useMemo(
-    () => ORIGIN_CITIES.find((c) => c.key === originKey) ?? ORIGIN_CITIES[0],
-    [originKey],
-  )
+  const refreshRealOrigin = useCallback(async (silent = true) => {
+    try {
+      setLocatingOrigin(true)
+      const loc: OriginLocation_Serialize = await trafficMapLocateOrigin()
+      const next: AutoOriginState = {
+        name: loc.city || loc.region || loc.country || '本机',
+        full: [loc.country, loc.city || loc.region].filter(Boolean).join(' · ') || '本机真实位置',
+        lat: loc.latitude,
+        lon: loc.longitude,
+        iso: loc.iso3 || 'CHN',
+        isp: loc.isp || '',
+      }
+      setAutoOrigin(next)
+      try {
+        localStorage.setItem(AUTO_ORIGIN_CACHE_KEY, JSON.stringify(next))
+      } catch {}
+      if (!silent) {
+        showNotice.success(
+          `已自动定位真实起点：${next.full}${next.isp ? ` (${next.isp})` : ''}`,
+        )
+      }
+    } catch (err) {
+      if (!silent) {
+        showNotice.error(err)
+      }
+    } finally {
+      setLocatingOrigin(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshRealOrigin(true)
+  }, [refreshRealOrigin])
+
+  const origin = useMemo(() => {
+    if (originKey === 'auto') {
+      if (autoOrigin) {
+        return {
+          key: 'auto',
+          name: autoOrigin.name,
+          full: autoOrigin.full,
+          lat: autoOrigin.lat,
+          lon: autoOrigin.lon,
+          iso: autoOrigin.iso,
+          isp: autoOrigin.isp,
+          isAuto: true,
+        }
+      }
+      return {
+        ...ORIGIN_CITIES[0],
+        key: 'auto',
+        name: locatingOrigin ? '定位中' : ORIGIN_CITIES[0].name,
+        isp: '',
+        isAuto: true,
+      }
+    }
+    const found = ORIGIN_CITIES.find((c) => c.key === originKey) ?? ORIGIN_CITIES[0]
+    return { ...found, isp: '', isAuto: false }
+  }, [originKey, autoOrigin, locatingOrigin])
 
   const activeProxy = useMemo(
     () => resolvePrimaryActiveProxy(proxyView, clashMode, matchRuleGroup),
@@ -409,6 +504,9 @@ const TrafficMapPage = () => {
     try {
       localStorage.setItem(ORIGIN_STORAGE_KEY, key)
     } catch {}
+    if (key === 'auto' && !autoOrigin) {
+      void refreshRealOrigin(true)
+    }
   }
 
   const handleAutoDiagToggle = (checked: boolean) => {
@@ -929,15 +1027,40 @@ const TrafficMapPage = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {/* Top Controls Row */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
-            <Select value={originKey} onChange={(e) => handleOriginChange(e.target.value)}>
-              {ORIGIN_CITIES.map((c) => (
-                <MenuItem key={c.key} value={c.key}>
-                  起点：{c.name}
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+            <FormControl size="small" sx={{ minWidth: 175 }}>
+              <Select value={originKey} onChange={(e) => handleOriginChange(e.target.value)}>
+                <MenuItem value="auto">
+                  📍 自动定位：
+                  {autoOrigin
+                    ? `${autoOrigin.name}${autoOrigin.isp ? ` · ${autoOrigin.isp}` : ''}`
+                    : locatingOrigin
+                      ? '定位中...'
+                      : '本机真实位置'}
                 </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+                <Divider />
+                {ORIGIN_CITIES.map((c) => (
+                  <MenuItem key={c.key} value={c.key}>
+                    手动起点：{c.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <Tooltip title="重新定位本机真实地理位置">
+              <span>
+                <IconButton
+                  size="small"
+                  disabled={locatingOrigin}
+                  onClick={() => {
+                    handleOriginChange('auto')
+                    void refreshRealOrigin(false)
+                  }}
+                >
+                  {locatingOrigin ? <CircularProgress size={16} /> : <RefreshRounded fontSize="small" />}
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Box>
 
           <FormControl size="small" sx={{ flex: 1, minWidth: 260, maxWidth: 460 }}>
             <Select value={selection} onChange={(e) => setSelection(e.target.value)}>
@@ -1338,7 +1461,11 @@ const TrafficMapPage = () => {
                 pOrigin,
                 failedStage === 'local' ? cRed : cPrimary,
                 `${origin.name} · 本机`,
-                failedStage === 'local' ? '本地异常' : '起点',
+                failedStage === 'local'
+                  ? '本地异常'
+                  : origin.isAuto && autoOrigin
+                    ? `真实起点${origin.isp ? ` · ${origin.isp}` : ''}`
+                    : '手动起点',
                 destOnRight ? 'left' : 'right',
               )}
               {pRelay &&

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "bundle": {
     "active": true,
@@ -32,8 +32,8 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIxNTAxRDQ1Qzc4MkU5QTQKUldTazZZTEhSUjFRSWF6RXpIQm9DTWRLeFhDWjhsRlBOZE14NyttM0F4REFpN2VzTHdpVCsyZGkK",
       "endpoints": [
-        "https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update.json",
-        "https://gh-proxy.org/https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update-proxy.json"
+        "https://gh-proxy.org/https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update-proxy.json",
+        "https://github.com/GamePlayer-404/clash-verge-scale/releases/download/updater/update.json"
       ],
       "windows": {
         "installMode": "passive"

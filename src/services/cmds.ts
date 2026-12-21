@@ -33,6 +33,7 @@ export type {
   RelayServerStatus,
   RelayUpdateResult,
   EgressIpProfile,
+  OriginLocation_Serialize,
   RouteSegmentCheck_Serialize,
   TrafficMapDiagnosis_Serialize,
 } from './bindings'
@@ -549,4 +550,8 @@ export async function trafficMapDiagnose(
     originLat,
     originLon,
   )
+}
+
+export async function trafficMapLocateOrigin() {
+  return commands.trafficMapLocateOrigin()
 }

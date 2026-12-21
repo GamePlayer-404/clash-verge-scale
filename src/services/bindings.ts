@@ -213,6 +213,8 @@ export const commands = {
       originLat,
       originLon,
     }),
+  trafficMapLocateOrigin: () =>
+    __TAURI_INVOKE<OriginLocation_Serialize>('traffic_map_locate_origin'),
 }
 
 /* Types */
@@ -1265,6 +1267,32 @@ export type SystemProxy = {
 export type ToggleableProxyPort = {
   enabled: boolean
   port: number
+}
+
+export type OriginLocation =
+  | OriginLocation_Serialize
+  | OriginLocation_Deserialize
+
+export type OriginLocation_Deserialize = {
+  city: string
+  region: string
+  country: string
+  iso3: string
+  latitude: number
+  longitude: number
+  isp: string
+  source: string
+}
+
+export type OriginLocation_Serialize = {
+  city: string
+  region: string
+  country: string
+  iso3: string
+  latitude: number
+  longitude: number
+  isp: string
+  source: string
 }
 
 export type TrafficMapDiagnosis =

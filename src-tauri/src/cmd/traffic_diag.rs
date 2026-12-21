@@ -52,6 +52,18 @@ pub struct EgressIpProfile {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct OriginLocation {
+    pub city: String,
+    pub region: String,
+    pub country: String,
+    pub iso3: String,
+    pub latitude: f64,
+    pub longitude: f64,
+    pub isp: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct TrafficMapDiagnosis {
     /// "healthy" | "broken_local" | "broken_entry" | "broken_egress"
     pub overall_status: String,
@@ -973,6 +985,203 @@ pub async fn traffic_map_diagnose(
     })
 }
 
+fn clean_cn_place(raw: &str) -> String {
+    let trimmed = raw.trim();
+    for suffix in ["维吾尔自治区", "回族自治区", "壮族自治区", "自治区", "特别行政区", "省", "市"] {
+        if let Some(stripped) = trimmed.strip_suffix(suffix)
+            && !stripped.is_empty()
+        {
+            return stripped.to_owned();
+        }
+    }
+    trimmed.to_owned()
+}
+
+fn parse_bilibili_zone(text: &str) -> Option<OriginLocation> {
+    let v: serde_json::Value = serde_json::from_str(text).ok()?;
+    if v.get("code").and_then(serde_json::Value::as_i64) != Some(0) {
+        return None;
+    }
+    let d = v.get("data")?;
+    let lat = d.get("latitude").and_then(serde_json::Value::as_f64).unwrap_or(0.0);
+    let lon = d.get("longitude").and_then(serde_json::Value::as_f64).unwrap_or(0.0);
+    if lat.abs() < 0.01 && lon.abs() < 0.01 {
+        return None;
+    }
+    let country = d
+        .get("country")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("中国")
+        .trim()
+        .to_owned();
+    let region = clean_cn_place(
+        d.get("province")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(""),
+    );
+    let mut city = clean_cn_place(d.get("city").and_then(serde_json::Value::as_str).unwrap_or(""));
+    if city.is_empty() {
+        city.clone_from(&region);
+    }
+    if city.is_empty() {
+        return None;
+    }
+    let isp = d
+        .get("isp")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_owned();
+    let dial = d.get("country_code").and_then(serde_json::Value::as_i64).unwrap_or(86);
+    let iso3 = match dial {
+        852 => "HKG",
+        853 => "MAC",
+        886 => "TWN",
+        81 => "JPN",
+        82 => "KOR",
+        65 => "SGP",
+        1 => "USA",
+        44 => "GBR",
+        49 => "DEU",
+        _ if country.contains("香港") => "HKG",
+        _ if country.contains("台湾") => "TWN",
+        _ if country.contains("澳门") => "MAC",
+        _ => "CHN",
+    }
+    .to_owned();
+
+    Some(OriginLocation {
+        city,
+        region,
+        country,
+        iso3,
+        latitude: lat,
+        longitude: lon,
+        isp,
+        source: "bilibili-zone".to_owned(),
+    })
+}
+
+fn parse_direct_ip_api(text: &str) -> Option<OriginLocation> {
+    let raw = parse_ip_api_com(text)?;
+    if raw.latitude.abs() < 0.01 && raw.longitude.abs() < 0.01 {
+        return None;
+    }
+    let region = clean_cn_place(&raw.region);
+    let mut city = clean_cn_place(&raw.city);
+    if city.is_empty() {
+        city.clone_from(&region);
+    }
+    if city.is_empty() {
+        city.clone_from(&raw.country_name);
+    }
+    if city.is_empty() {
+        return None;
+    }
+    let iso3 = {
+        let code = alpha2_to_alpha3(&raw.country_code);
+        if code.is_empty() { "CHN".to_owned() } else { code }
+    };
+    Some(OriginLocation {
+        city,
+        region,
+        country: if raw.country_name.is_empty() {
+            raw.country_code
+        } else {
+            raw.country_name
+        },
+        iso3,
+        latitude: raw.latitude,
+        longitude: raw.longitude,
+        isp: raw.company_name,
+        source: "ip-api.com".to_owned(),
+    })
+}
+
+fn parse_direct_ipapi_is(text: &str) -> Option<OriginLocation> {
+    let raw = parse_ipapi_is(text)?;
+    if raw.latitude.abs() < 0.01 && raw.longitude.abs() < 0.01 {
+        return None;
+    }
+    let region = clean_cn_place(&raw.region);
+    let mut city = clean_cn_place(&raw.city);
+    if city.is_empty() {
+        city.clone_from(&region);
+    }
+    if city.is_empty() {
+        city.clone_from(&raw.country_name);
+    }
+    if city.is_empty() {
+        return None;
+    }
+    let iso3 = {
+        let code = alpha2_to_alpha3(&raw.country_code);
+        if code.is_empty() { "CHN".to_owned() } else { code }
+    };
+    Some(OriginLocation {
+        city,
+        region,
+        country: if raw.country_name.is_empty() {
+            raw.country_code
+        } else {
+            raw.country_name
+        },
+        iso3,
+        latitude: raw.latitude,
+        longitude: raw.longitude,
+        isp: raw.company_name,
+        source: "ipapi.is".to_owned(),
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn traffic_map_locate_origin() -> CmdResult<OriginLocation> {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) ClashVergeScale/1.2")
+        .timeout(Duration::from_secs(5))
+        .build()
+        .map_err(|e| crate::cmd::CommandFailure::plain(format!("创建直连定位客户端失败: {e}")))?;
+
+    // 1. Primary domestic direct endpoint (bypasses TUN foreign proxy rules via GEOSITE/GEOIP CN DIRECT)
+    if let Ok(resp) = client
+        .get("https://api.bilibili.com/x/web-interface/zone")
+        .send()
+        .await
+        && resp.status().is_success()
+        && let Ok(text) = resp.text().await
+        && let Some(loc) = parse_bilibili_zone(&text)
+    {
+        return Ok(loc);
+    }
+
+    // 2. Fallback global localized endpoint
+    if let Ok(resp) = client
+        .get("http://ip-api.com/json/?lang=zh-CN&fields=status,country,countryCode,regionName,city,isp,lat,lon,query")
+        .send()
+        .await
+        && resp.status().is_success()
+        && let Ok(text) = resp.text().await
+        && let Some(loc) = parse_direct_ip_api(&text)
+    {
+        return Ok(loc);
+    }
+
+    // 3. Fallback HTTPS global endpoint
+    if let Ok(resp) = client.get("https://api.ipapi.is/").send().await
+        && resp.status().is_success()
+        && let Ok(text) = resp.text().await
+        && let Some(loc) = parse_direct_ipapi_is(&text)
+    {
+        return Ok(loc);
+    }
+
+    Err(crate::cmd::CommandFailure::plain(
+        "无法自动获取本机真实地理位置，请检查本地网络连接",
+    ))
+}
+
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
@@ -1067,5 +1276,21 @@ mod tests {
         assert_eq!(profile.residential_grade, "broadcast_suspect");
         assert!(profile.residential_claim_mismatch);
         assert!(profile.rtt_physics_anomaly);
+    }
+
+    #[test]
+    fn parses_bilibili_zone_and_strips_cn_suffixes() {
+        assert_eq!(clean_cn_place("江苏省"), "江苏");
+        assert_eq!(clean_cn_place("南京市"), "南京");
+        assert_eq!(clean_cn_place("广西壮族自治区"), "广西");
+
+        let sample = r#"{"code":0,"data":{"addr":"39.144.83.22","country":"中国","province":"江苏省","city":"南京市","isp":"移动","latitude":32.060255,"longitude":118.796877,"country_code":86}}"#;
+        let loc = parse_bilibili_zone(sample).expect("valid bilibili zone payload");
+        assert_eq!(loc.city, "南京");
+        assert_eq!(loc.region, "江苏");
+        assert_eq!(loc.iso3, "CHN");
+        assert_eq!(loc.isp, "移动");
+        assert!((loc.latitude - 32.060255).abs() < 1e-5);
+        assert!((loc.longitude - 118.796877).abs() < 1e-5);
     }
 }

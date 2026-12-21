@@ -176,7 +176,7 @@ pub enum DownloadEvent {
     Installing,
 }
 
-const MIRRORS: [&str; 2] = ["https://update.hwdns.net/", "https://gh-proxy.org/"];
+const MIRRORS: [&str; 1] = ["https://gh-proxy.org/"];
 /// A source delivering less than this per window is dropped for the next one.
 const MIN_PROGRESS: u64 = 1024 * 1024;
 const PROGRESS_WINDOW: Duration = Duration::from_secs(30);
@@ -266,14 +266,46 @@ impl SilentUpdater {
     /// Checks the server; Windows receives `/LANG` to suppress the NSIS language dialog,
     /// see `packages/windows/installer.nsi`.
     async fn check(app_handle: &tauri::AppHandle) -> Result<Option<Update>> {
-        let updater_builder = app_handle.updater_builder();
+        let make_builder = |proxy_url: Option<tauri::Url>| {
+            let b = app_handle.updater_builder().timeout(Duration::from_secs(12));
+            if let Some(p) = proxy_url {
+                b.proxy(p)
+            } else {
+                b
+            }
+        };
+
         #[cfg(target_os = "windows")]
-        let updater_builder = {
+        let lang_arg = {
             let verge_lang = Config::verge().await.latest_arc().language.clone();
             let lang_id = nsis_language_id(&clash_verge_i18n::current_language(verge_lang.as_deref()));
-            updater_builder.installer_arg(format!("/LANG={lang_id}"))
+            format!("/LANG={lang_id}")
         };
-        Ok(updater_builder.build()?.check().await?)
+
+        let build_with_args = |proxy_url: Option<tauri::Url>| {
+            let b = make_builder(proxy_url);
+            #[cfg(target_os = "windows")]
+            let b = b.installer_arg(&lang_arg);
+            b.build()
+        };
+
+        match build_with_args(None)?.check().await {
+            Ok(res) => Ok(res),
+            Err(first_err) => {
+                let port = crate::config::MixedPort::desired().await;
+                if let Ok(proxy_url) = tauri::Url::parse(&format!("http://127.0.0.1:{port}")) {
+                    logging!(
+                        info,
+                        Type::System,
+                        "Direct update check failed ({first_err}), retrying via local proxy 127.0.0.1:{port}"
+                    );
+                    if let Ok(res) = build_with_args(Some(proxy_url))?.check().await {
+                        return Ok(res);
+                    }
+                }
+                Err(first_err.into())
+            }
+        }
     }
 
     /// Installs verified bytes, dropping the cache first so a failure leaves nothing to

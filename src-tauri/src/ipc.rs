@@ -102,6 +102,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             cmd::relay_hub_save_token,
             cmd::relay_hub_open_target,
             cmd::traffic_map_diagnose,
+            cmd::traffic_map_locate_origin,
         ])
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()
