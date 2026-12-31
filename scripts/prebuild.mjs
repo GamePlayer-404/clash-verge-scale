@@ -228,7 +228,7 @@ async function getLatestAlphaVersion() {
     await setCachedVersion('META_ALPHA_VERSION', META_ALPHA_VERSION)
   } catch (err) {
     log_error('Error fetching latest alpha version:', err.message)
-    process.exit(1)
+    throw err
   }
 }
 
@@ -312,9 +312,6 @@ async function downloadFile(url, outPath) {
     headers: { 'Content-Type': 'application/octet-stream' },
   })
   if (!response.ok) {
-    const body = await response.text().catch(() => '')
-    await fsp.mkdir(path.dirname(outPath), { recursive: true })
-    await fsp.writeFile(outPath, body)
     throw new Error(`Failed to download ${url}: status ${response.status}`)
   }
 
@@ -728,12 +725,37 @@ const resolveUnSetDnsScript = () =>
     localPath: path.join(cwd, 'scripts/unset_dns.sh'),
   })
 
+async function resolveMihomoAlpha() {
+  try {
+    await getLatestAlphaVersion()
+    await resolveSidecar(mihomoAlpha())
+  } catch (err) {
+    log_error(
+      `Upstream Prerelease-Alpha binary unavailable (${err.message}); falling back to latest stable Mihomo release`,
+    )
+    await fsp.rm(path.join(TEMP_DIR, 'verge-mihomo-alpha'), {
+      recursive: true,
+      force: true,
+    })
+    if (!META_VERSION) {
+      await getLatestReleaseVersion()
+    }
+    log_info(
+      `Falling back to stable Mihomo ${META_VERSION} for verge-mihomo-alpha`,
+    )
+    await resolveSidecar({
+      ...mihomo(),
+      name: 'verge-mihomo-alpha',
+      targetFile: mihomoAlpha().targetFile,
+    })
+  }
+}
+
 const tasks = [
   {
     name: 'verge-mihomo-alpha',
-    func: () =>
-      getLatestAlphaVersion().then(() => resolveSidecar(mihomoAlpha())),
-    retry: 5,
+    func: resolveMihomoAlpha,
+    retry: 2,
   },
   {
     name: 'verge-mihomo',
