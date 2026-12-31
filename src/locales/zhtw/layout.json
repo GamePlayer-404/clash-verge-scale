@@ -9,7 +9,8 @@
         "rules": "規 則",
         "logs": "日 誌",
         "unlock": "解 鎖",
-        "settings": "設 定"
+        "settings": "設 定",
+        "extensions": "擴 展"
       },
       "menu": {
         "reorderMode": "選單排序模式",
@@ -56,6 +57,92 @@
     "errors": {
       "restartCoreStopFailed": "無法安全停止內核，已取消重啟",
       "quitCoreStopFailed": "無法安全停止內核，已取消結束"
+    }
+  },
+  "extensions": {
+    "page": {
+      "title": "Extensions",
+      "subtitle": "Run official and community Mod packages inside an isolated sandbox",
+      "count": "{{count}} installed · {{enabled}} enabled"
+    },
+    "actions": {
+      "importPackage": "Import Package",
+      "loadLocalDir": "Load Local Folder",
+      "installDemo": "取得官方擴展",
+      "openDir": "Open Folder",
+      "refresh": "Refresh",
+      "open": "Open",
+      "reload": "Reload",
+      "export": "Export .cvsmod",
+      "uninstall": "Uninstall",
+      "back": "Back to Extensions",
+      "retry": "Retry"
+    },
+    "status": {
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "sources": {
+      "package": "Package",
+      "localDir": "Local Dev"
+    },
+    "contributions": {
+      "page": "Page View",
+      "homeCard": "Home Card"
+    },
+    "permissions": {
+      "runtimeRead": {
+        "label": "Runtime Status (Read)",
+        "desc": "Read proxy mode, mixed port, active profile name, node count, and UI theme/locale (no secrets)"
+      },
+      "mihomoRead": {
+        "label": "Mihomo Groups (Read)",
+        "desc": "Read proxy group names, active selections, and delay summaries (read-only)"
+      },
+      "storage": {
+        "label": "Isolated Storage",
+        "desc": "Read and write data inside this extension's isolated KV store (256 KiB quota)"
+      },
+      "none": "No elevated permissions requested"
+    },
+    "empty": {
+      "title": "No Extensions Installed",
+      "description": "匯入 .cvsmod / .zip 擴展包或載入本機開發目錄；亦可前往官方擴展開源倉庫下載示例擴展包與開發範本。",
+      "notFoundTitle": "Extension Not Found",
+      "notFoundDesc": "This extension may have been uninstalled or is currently disabled."
+    },
+    "installDialog": {
+      "title": "Review Extension Permissions",
+      "upgradeTitle": "Update Installed Extension",
+      "upgradeNotice": "Version v{{existingVersion}} is currently installed and will be updated to v{{nextVersion}}.",
+      "author": "Author",
+      "id": "Extension ID",
+      "packageSize": "Package Size",
+      "filesCount": "{{count}} files · {{size}}",
+      "contributions": "UI Contributions",
+      "permissionsTitle": "Requested Permissions",
+      "sandboxNote": "Extensions run inside an isolated sandbox iframe with no direct host access and can only use the declared bridge permissions above.",
+      "confirm": "Install Extension",
+      "confirmUpdate": "Update Extension"
+    },
+    "uninstallDialog": {
+      "title": "Uninstall Extension",
+      "message": "Uninstall \"{{name}}\"? Its page and home card will be removed immediately.",
+      "purgeStorage": "Also delete saved isolated storage data for this extension",
+      "confirm": "Uninstall"
+    },
+    "sandbox": {
+      "loading": "Loading extension view...",
+      "loadFailed": "Failed to load extension view"
+    },
+    "notices": {
+      "installed": "Extension installed",
+      "enabled": "Extension enabled",
+      "disabled": "Extension disabled",
+      "reloaded": "Local extension reloaded",
+      "uninstalled": "Extension uninstalled",
+      "exported": "Extension package exported",
+      "loadFailed": "Failed to load extensions"
     }
   }
 }

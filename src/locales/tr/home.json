@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "Hafif Mod",
       "manual": "Kılavuz",
-      "settings": "Ana Sayfa Ayarları"
+      "settings": "Ana Sayfa Ayarları",
+      "extensions": "Extensions"
     },
     "cards": {
       "trafficStats": "Trafik İstatistikleri",
       "networkSettings": "Ağ Ayarları",
-      "proxyMode": "Vekil Modu"
+      "proxyMode": "Vekil Modu",
+      "openExtension": "Open Full Page"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Clash Bilgi Kartları",
         "systemInfo": "Sistem Bilgi Kartları"
       },
-      "title": "Ana Sayfa Ayarları"
+      "title": "Ana Sayfa Ayarları",
+      "modCardsTitle": "Extension Home Cards"
     },
     "title": "Ana Sayfa"
   },

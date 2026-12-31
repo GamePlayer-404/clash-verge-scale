@@ -9,6 +9,7 @@ import type {
   DownloadEvent,
   JsonValue,
   ListenerProbe,
+  OriginLocation,
   ProxyPortSettings,
   UnlockItem,
   ProxyViewV1_Serialize as ProxyViewV1,
@@ -16,6 +17,14 @@ import type {
   ProfilePatch,
   ProfileCreate,
 } from './bindings'
+
+export type OriginLocation_Serialize = Omit<
+  OriginLocation,
+  'latitude' | 'longitude'
+> & {
+  latitude: number
+  longitude: number
+}
 
 export type {
   RunningMode,
@@ -33,9 +42,21 @@ export type {
   RelayServerStatus,
   RelayUpdateResult,
   EgressIpProfile,
-  OriginLocation_Serialize,
   RouteSegmentCheck_Serialize,
   TrafficMapDiagnosis_Serialize,
+  JsonValue,
+  ExtensionPermission,
+  ExtensionSource_Serialize as ExtensionSource,
+  PageContribution_Serialize as PageContribution,
+  HomeCardContribution_Serialize as HomeCardContribution,
+  ExtensionContributions_Serialize as ExtensionContributions,
+  ExtensionManifest_Serialize as ExtensionManifest,
+  InstalledExtension_Serialize as InstalledExtension,
+  ExtensionPreview_Serialize as ExtensionPreview,
+  ExtRuntimeSnapshot_Serialize as ExtRuntimeSnapshot,
+  ExtProxyNodeSummary_Serialize as ExtProxyNodeSummary,
+  ExtProxyGroupSummary_Serialize as ExtProxyGroupSummary,
+  ExtMihomoSnapshot_Serialize as ExtMihomoSnapshot,
 } from './bindings'
 
 export async function copyClashEnv() {
@@ -552,6 +573,79 @@ export async function trafficMapDiagnose(
   )
 }
 
-export async function trafficMapLocateOrigin() {
-  return commands.trafficMapLocateOrigin()
+export async function trafficMapLocateOrigin(): Promise<OriginLocation_Serialize> {
+  const loc = await commands.trafficMapLocateOrigin()
+  return {
+    ...loc,
+    latitude: loc.latitude ?? 0,
+    longitude: loc.longitude ?? 0,
+  }
+}
+
+export async function extList() {
+  return commands.extList()
+}
+
+export async function extInspectSource(path: string) {
+  return commands.extInspectSource(path)
+}
+
+export async function extInstallPackage(path: string) {
+  return commands.extInstallPackage(path)
+}
+
+export async function extInstallLocalDir(dirPath: string) {
+  return commands.extInstallLocalDir(dirPath)
+}
+
+export async function extSetEnabled(modId: string, enabled: boolean) {
+  return commands.extSetEnabled(modId, enabled)
+}
+
+export async function extReloadLocal(modId: string) {
+  return commands.extReloadLocal(modId)
+}
+
+export async function extUninstall(modId: string, purgeStorage: boolean) {
+  return commands.extUninstall(modId, purgeStorage)
+}
+
+export async function extExportPackage(modId: string, outputPath: string) {
+  return commands.extExportPackage(modId, outputPath)
+}
+
+export async function extOpenExtensionsDir() {
+  return commands.extOpenExtensionsDir()
+}
+
+export async function extGetEntryUrl(modId: string, slot: 'page' | 'homeCard') {
+  return commands.extGetEntryUrl(modId, slot)
+}
+
+export async function extBridgeRuntimeSnapshot(modId: string) {
+  return commands.extBridgeRuntimeSnapshot(modId)
+}
+
+export async function extBridgeMihomoSnapshot(modId: string) {
+  return commands.extBridgeMihomoSnapshot(modId)
+}
+
+export async function extBridgeStorageGet(modId: string, key: string) {
+  return commands.extBridgeStorageGet(modId, key)
+}
+
+export async function extBridgeStorageSet(
+  modId: string,
+  key: string,
+  value: JsonValue,
+) {
+  return commands.extBridgeStorageSet(modId, key, value)
+}
+
+export async function extBridgeStorageDelete(modId: string, key: string) {
+  return commands.extBridgeStorageDelete(modId, key)
+}
+
+export async function extBridgeStorageKeys(modId: string) {
+  return commands.extBridgeStorageKeys(modId)
 }

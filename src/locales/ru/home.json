@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "Режим LightWeight",
       "manual": "Документация",
-      "settings": "Настройки главной страницы"
+      "settings": "Настройки главной страницы",
+      "extensions": "Extensions"
     },
     "cards": {
       "trafficStats": "Статистика трафика",
       "networkSettings": "Настройки сети",
-      "proxyMode": "Режим работы"
+      "proxyMode": "Режим работы",
+      "openExtension": "Open Full Page"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Информация о Clash",
         "systemInfo": "Информация о системе"
       },
-      "title": "Настройки главной страницы"
+      "title": "Настройки главной страницы",
+      "modCardsTitle": "Extension Home Cards"
     },
     "title": "Главная"
   },

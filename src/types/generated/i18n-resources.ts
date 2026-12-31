@@ -207,6 +207,7 @@ export interface TranslationResources {
       page: {
         cards: {
           networkSettings: string
+          openExtension: string
           proxyMode: string
           trafficStats: string
         }
@@ -222,10 +223,12 @@ export interface TranslationResources {
             tests: string
             traffic: string
           }
+          modCardsTitle: string
           title: string
         }
         title: string
         tooltips: {
+          extensions: string
           lightweightMode: string
           manual: string
           settings: string
@@ -245,6 +248,7 @@ export interface TranslationResources {
           }
           tabs: {
             connections: string
+            extensions: string
             home: string
             logs: string
             profiles: string
@@ -286,6 +290,92 @@ export interface TranslationResources {
           title: string
           tunMessage: string
           tunTitle: string
+        }
+      }
+      extensions: {
+        actions: {
+          back: string
+          export: string
+          importPackage: string
+          installDemo: string
+          loadLocalDir: string
+          open: string
+          openDir: string
+          refresh: string
+          reload: string
+          retry: string
+          uninstall: string
+        }
+        contributions: {
+          homeCard: string
+          page: string
+        }
+        empty: {
+          description: string
+          notFoundDesc: string
+          notFoundTitle: string
+          title: string
+        }
+        installDialog: {
+          author: string
+          confirm: string
+          confirmUpdate: string
+          contributions: string
+          filesCount: string
+          id: string
+          packageSize: string
+          permissionsTitle: string
+          sandboxNote: string
+          title: string
+          upgradeNotice: string
+          upgradeTitle: string
+        }
+        notices: {
+          disabled: string
+          enabled: string
+          exported: string
+          installed: string
+          loadFailed: string
+          reloaded: string
+          uninstalled: string
+        }
+        page: {
+          count: string
+          subtitle: string
+          title: string
+        }
+        permissions: {
+          mihomoRead: {
+            desc: string
+            label: string
+          }
+          none: string
+          runtimeRead: {
+            desc: string
+            label: string
+          }
+          storage: {
+            desc: string
+            label: string
+          }
+        }
+        sandbox: {
+          loadFailed: string
+          loading: string
+        }
+        sources: {
+          localDir: string
+          package: string
+        }
+        status: {
+          disabled: string
+          enabled: string
+        }
+        uninstallDialog: {
+          confirm: string
+          message: string
+          purgeStorage: string
+          title: string
         }
       }
       feedback: {

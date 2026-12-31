@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "Leichtgewichtiger Modus",
       "manual": "Bedienungsanleitung",
-      "settings": "Startseite-Einstellungen"
+      "settings": "Startseite-Einstellungen",
+      "extensions": "Extensions"
     },
     "cards": {
       "trafficStats": "Verkehrsstatistik",
       "networkSettings": "Netzwerkeinstellungen",
-      "proxyMode": "Proxy-Modus"
+      "proxyMode": "Proxy-Modus",
+      "openExtension": "Open Full Page"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Clash-Informationen-Karten",
         "systemInfo": "Systeminformationen-Karten"
       },
-      "title": "Startseite-Einstellungen"
+      "title": "Startseite-Einstellungen",
+      "modCardsTitle": "Extension Home Cards"
     },
     "title": "Startseite"
   },

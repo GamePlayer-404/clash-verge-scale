@@ -55,6 +55,22 @@ pub fn app_icons_dir() -> Result<PathBuf> {
     Ok(app_home_dir()?.join("icons"))
 }
 
+pub fn extensions_dir() -> Result<PathBuf> {
+    Ok(app_home_dir()?.join("extensions"))
+}
+
+pub fn extensions_packages_dir() -> Result<PathBuf> {
+    Ok(extensions_dir()?.join("packages"))
+}
+
+pub fn extensions_storage_dir() -> Result<PathBuf> {
+    Ok(extensions_dir()?.join("storage"))
+}
+
+pub fn extensions_registry_path() -> Result<PathBuf> {
+    Ok(extensions_dir()?.join("registry.json"))
+}
+
 pub fn find_target_icons(target: &str) -> Result<Option<String>> {
     let icons_dir = app_icons_dir()?;
     let icon_path = fs::read_dir(&icons_dir)?

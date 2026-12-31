@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "وضع الأداء الخفيف",
       "manual": "دليل",
-      "settings": "Home Settings"
+      "settings": "Home Settings",
+      "extensions": "Extensions"
     },
     "cards": {
       "trafficStats": "Traffic Stats",
       "networkSettings": "Network Settings",
-      "proxyMode": "Proxy Mode"
+      "proxyMode": "Proxy Mode",
+      "openExtension": "Open Full Page"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Clash Info Cards",
         "systemInfo": "System Info Cards"
       },
-      "title": "Home Settings"
+      "title": "Home Settings",
+      "modCardsTitle": "Extension Home Cards"
     },
     "title": "Home"
   },

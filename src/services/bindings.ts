@@ -214,7 +214,49 @@ export const commands = {
       originLon,
     }),
   trafficMapLocateOrigin: () =>
-    __TAURI_INVOKE<OriginLocation_Serialize>('traffic_map_locate_origin'),
+    __TAURI_INVOKE<OriginLocation>('traffic_map_locate_origin'),
+  extList: () => __TAURI_INVOKE<InstalledExtension_Serialize[]>('ext_list'),
+  extInspectSource: (path: string) =>
+    __TAURI_INVOKE<ExtensionPreview_Serialize>('ext_inspect_source', { path }),
+  extInstallPackage: (path: string) =>
+    __TAURI_INVOKE<InstalledExtension_Serialize>('ext_install_package', {
+      path,
+    }),
+  extInstallLocalDir: (dirPath: string) =>
+    __TAURI_INVOKE<InstalledExtension_Serialize>('ext_install_local_dir', {
+      dirPath,
+    }),
+  extSetEnabled: (modId: string, enabled: boolean) =>
+    __TAURI_INVOKE<InstalledExtension_Serialize>('ext_set_enabled', {
+      modId,
+      enabled,
+    }),
+  extReloadLocal: (modId: string) =>
+    __TAURI_INVOKE<InstalledExtension_Serialize>('ext_reload_local', { modId }),
+  extUninstall: (modId: string, purgeStorage: boolean) =>
+    __TAURI_INVOKE<null>('ext_uninstall', { modId, purgeStorage }),
+  extExportPackage: (modId: string, outputPath: string) =>
+    __TAURI_INVOKE<string>('ext_export_package', { modId, outputPath }),
+  extOpenExtensionsDir: () => __TAURI_INVOKE<null>('ext_open_extensions_dir'),
+  extGetEntryUrl: (modId: string, slot: string) =>
+    __TAURI_INVOKE<string>('ext_get_entry_url', { modId, slot }),
+  extBridgeRuntimeSnapshot: (modId: string) =>
+    __TAURI_INVOKE<ExtRuntimeSnapshot_Serialize>(
+      'ext_bridge_runtime_snapshot',
+      { modId },
+    ),
+  extBridgeMihomoSnapshot: (modId: string) =>
+    __TAURI_INVOKE<ExtMihomoSnapshot_Serialize>('ext_bridge_mihomo_snapshot', {
+      modId,
+    }),
+  extBridgeStorageGet: (modId: string, key: string) =>
+    __TAURI_INVOKE<JsonValue | null>('ext_bridge_storage_get', { modId, key }),
+  extBridgeStorageSet: (modId: string, key: string, value: JsonValue) =>
+    __TAURI_INVOKE<null>('ext_bridge_storage_set', { modId, key, value }),
+  extBridgeStorageDelete: (modId: string, key: string) =>
+    __TAURI_INVOKE<boolean>('ext_bridge_storage_delete', { modId, key }),
+  extBridgeStorageKeys: (modId: string) =>
+    __TAURI_INVOKE<string[]>('ext_bridge_storage_keys', { modId }),
 }
 
 /* Types */
@@ -370,12 +412,195 @@ export type EgressIpProfile = {
   fiber_min_ms: number
 }
 
+export type ExtMihomoSnapshot =
+  | ExtMihomoSnapshot_Serialize
+  | ExtMihomoSnapshot_Deserialize
+
+export type ExtMihomoSnapshot_Deserialize = {
+  groups: ExtProxyGroupSummary_Deserialize[]
+  totalGroups: number
+}
+
+export type ExtMihomoSnapshot_Serialize = {
+  groups: ExtProxyGroupSummary_Serialize[]
+  totalGroups: number
+}
+
+export type ExtProxyGroupSummary =
+  | ExtProxyGroupSummary_Serialize
+  | ExtProxyGroupSummary_Deserialize
+
+export type ExtProxyGroupSummary_Deserialize = {
+  name: string
+  groupType: string
+  now?: string | null
+  delay?: number | null
+  nodeCount: number
+  sampleNodes: ExtProxyNodeSummary_Deserialize[]
+}
+
+export type ExtProxyGroupSummary_Serialize = {
+  name: string
+  groupType: string
+  now?: string
+  delay?: number
+  nodeCount: number
+  sampleNodes: ExtProxyNodeSummary_Serialize[]
+}
+
+export type ExtProxyNodeSummary =
+  | ExtProxyNodeSummary_Serialize
+  | ExtProxyNodeSummary_Deserialize
+
+export type ExtProxyNodeSummary_Deserialize = {
+  name: string
+  nodeType: string
+  delay?: number | null
+}
+
+export type ExtProxyNodeSummary_Serialize = {
+  name: string
+  nodeType: string
+  delay?: number
+}
+
+export type ExtRuntimeSnapshot =
+  | ExtRuntimeSnapshot_Serialize
+  | ExtRuntimeSnapshot_Deserialize
+
+export type ExtRuntimeSnapshot_Deserialize = {
+  appVersion: string
+  proxyMode: string
+  mixedPort?: number | null
+  runningMode: string
+  activeProfileName?: string | null
+  totalNodes: number
+  language: string
+  themeMode: string
+}
+
+export type ExtRuntimeSnapshot_Serialize = {
+  appVersion: string
+  proxyMode: string
+  mixedPort?: number
+  runningMode: string
+  activeProfileName?: string
+  totalNodes: number
+  language: string
+  themeMode: string
+}
+
+export type ExtensionContributions =
+  | ExtensionContributions_Serialize
+  | ExtensionContributions_Deserialize
+
+export type ExtensionContributions_Deserialize = {
+  page?: PageContribution_Deserialize | null
+  homeCard?: HomeCardContribution_Deserialize | null
+}
+
+export type ExtensionContributions_Serialize = {
+  page?: PageContribution_Serialize
+  homeCard?: HomeCardContribution_Serialize
+}
+
+export type ExtensionManifest =
+  | ExtensionManifest_Serialize
+  | ExtensionManifest_Deserialize
+
+export type ExtensionManifest_Deserialize = {
+  schemaVersion: number
+  id: string
+  name: string
+  nameZh?: string | null
+  version: string
+  author: string
+  description: string
+  descriptionZh?: string | null
+  minScaleVersion?: string | null
+  icon?: string | null
+  permissions?: ExtensionPermission[]
+  contributions: ExtensionContributions_Deserialize
+}
+
+export type ExtensionManifest_Serialize = {
+  schemaVersion: number
+  id: string
+  name: string
+  nameZh?: string
+  version: string
+  author: string
+  description: string
+  descriptionZh?: string
+  minScaleVersion?: string
+  icon?: string
+  permissions: ExtensionPermission[]
+  contributions: ExtensionContributions_Serialize
+}
+
+export type ExtensionPermission = 'runtime:read' | 'mihomo:read' | 'storage'
+
+export type ExtensionPreview =
+  | ExtensionPreview_Serialize
+  | ExtensionPreview_Deserialize
+
+export type ExtensionPreview_Deserialize = {
+  manifest: ExtensionManifest_Deserialize
+  sourceKind: string
+  alreadyInstalled: boolean
+  existingVersion?: string | null
+  fileCount: number
+  totalBytes: number
+}
+
+export type ExtensionPreview_Serialize = {
+  manifest: ExtensionManifest_Serialize
+  sourceKind: string
+  alreadyInstalled: boolean
+  existingVersion?: string
+  fileCount: number
+  totalBytes: number
+}
+
+export type ExtensionSource =
+  | ExtensionSource_Serialize
+  | ExtensionSource_Deserialize
+
+export type ExtensionSource_Deserialize =
+  | { kind: 'package' }
+  | { kind: 'builtin' }
+  | { kind: 'localDir'; path: string }
+
+export type ExtensionSource_Serialize =
+  | { kind: 'package' }
+  | { kind: 'localDir'; path: string }
+
 /**  Operation associated with a pending failure. */
 export type FailedOperation =
   | 'systemProxyEnable'
   | 'systemProxyDisable'
   | 'systemProxyRestore'
   | 'systemProxyGuard'
+
+export type HomeCardContribution =
+  | HomeCardContribution_Serialize
+  | HomeCardContribution_Deserialize
+
+export type HomeCardContribution_Deserialize = {
+  entry: string
+  title: string
+  titleZh?: string | null
+  height?: number | null
+  cols?: number | null
+}
+
+export type HomeCardContribution_Serialize = {
+  entry: string
+  title: string
+  titleZh?: string
+  height?: number
+  cols?: number
+}
 
 /**  Define the `profiles.yaml` schema */
 export type IProfiles = IProfiles_Serialize | IProfiles_Deserialize
@@ -631,6 +856,34 @@ export type IconInfo = {
 
 export type InstallUpdateOutcome = 'installed' | 'cancelled' | 'update_changed'
 
+export type InstalledExtension =
+  | InstalledExtension_Serialize
+  | InstalledExtension_Deserialize
+
+export type InstalledExtension_Deserialize = {
+  id: string
+  manifest: ExtensionManifest_Deserialize
+  enabled: boolean
+  source: ExtensionSource_Deserialize
+  installedAt: string
+  updatedAt: string
+  sha256?: string | null
+  revision: number
+  iconUrl?: string | null
+}
+
+export type InstalledExtension_Serialize = {
+  id: string
+  manifest: ExtensionManifest_Serialize
+  enabled: boolean
+  source: ExtensionSource_Serialize
+  installedAt: string
+  updatedAt: string
+  sha256?: string
+  revision: number
+  iconUrl?: string
+}
+
 export type InterfaceAddress =
   | ({ V4: IpAddress } & { V6?: never })
   | ({ V6: IpAddress } & { V4?: never })
@@ -718,6 +971,33 @@ export type NoticeStatus =
   | 'config_core::change_error'
   | 'mixed_port::fallback'
   | 'mixed_port::fallback_error'
+
+export type OriginLocation = {
+  city: string
+  region: string
+  country: string
+  iso3: string
+  latitude: number | null
+  longitude: number | null
+  isp: string
+  source: string
+}
+
+export type PageContribution =
+  | PageContribution_Serialize
+  | PageContribution_Deserialize
+
+export type PageContribution_Deserialize = {
+  entry: string
+  title: string
+  titleZh?: string | null
+}
+
+export type PageContribution_Serialize = {
+  entry: string
+  title: string
+  titleZh?: string
+}
 
 export type PendingAction =
   | 'install'
@@ -1267,32 +1547,6 @@ export type SystemProxy = {
 export type ToggleableProxyPort = {
   enabled: boolean
   port: number
-}
-
-export type OriginLocation =
-  | OriginLocation_Serialize
-  | OriginLocation_Deserialize
-
-export type OriginLocation_Deserialize = {
-  city: string
-  region: string
-  country: string
-  iso3: string
-  latitude: number
-  longitude: number
-  isp: string
-  source: string
-}
-
-export type OriginLocation_Serialize = {
-  city: string
-  region: string
-  country: string
-  iso3: string
-  latitude: number
-  longitude: number
-  isp: string
-  source: string
 }
 
 export type TrafficMapDiagnosis =

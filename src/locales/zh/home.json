@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "轻量模式",
       "manual": "使用手册",
-      "settings": "首页设置"
+      "settings": "首页设置",
+      "extensions": "扩展中心"
     },
     "cards": {
       "trafficStats": "流量统计",
       "networkSettings": "网络设置",
-      "proxyMode": "代理模式"
+      "proxyMode": "代理模式",
+      "openExtension": "打开完整页面"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Clash 信息卡",
         "systemInfo": "系统信息卡"
       },
-      "title": "首页设置"
+      "title": "首页设置",
+      "modCardsTitle": "扩展首页卡片"
     },
     "title": "首页"
   },

@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "Chế độ nhẹ",
       "manual": "Hướng dẫn",
-      "settings": "Cài đặt trang chủ"
+      "settings": "Cài đặt trang chủ",
+      "extensions": "Extensions"
     },
     "cards": {
       "trafficStats": "Thống kê lưu lượng",
       "networkSettings": "Cài đặt mạng",
-      "proxyMode": "Chế độ proxy"
+      "proxyMode": "Chế độ proxy",
+      "openExtension": "Open Full Page"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Thẻ thông tin Clash",
         "systemInfo": "Thẻ thông tin hệ thống"
       },
-      "title": "Cài đặt trang chủ"
+      "title": "Cài đặt trang chủ",
+      "modCardsTitle": "Extension Home Cards"
     },
     "title": "Trang chủ"
   },

@@ -186,6 +186,9 @@ pub fn run() -> std::process::ExitCode {
     utils::linux::workarounds::apply_wayland_webkit_fix();
 
     let builder = app_init::setup_plugins(tauri::Builder::default())
+        .register_uri_scheme_protocol("scale-ext", |_ctx, request| {
+            crate::core::extensions::handle_scale_ext_request(&request)
+        })
         .setup(|app| {
             // Logger may not be ready yet, so mirror setup panics to stderr.
             fn log_setup_panic(stage: &str, panic: Box<dyn std::any::Any + Send>) {

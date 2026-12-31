@@ -103,6 +103,22 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             cmd::relay_hub_open_target,
             cmd::traffic_map_diagnose,
             cmd::traffic_map_locate_origin,
+            cmd::ext_list,
+            cmd::ext_inspect_source,
+            cmd::ext_install_package,
+            cmd::ext_install_local_dir,
+            cmd::ext_set_enabled,
+            cmd::ext_reload_local,
+            cmd::ext_uninstall,
+            cmd::ext_export_package,
+            cmd::ext_open_extensions_dir,
+            cmd::ext_get_entry_url,
+            cmd::ext_bridge_runtime_snapshot,
+            cmd::ext_bridge_mihomo_snapshot,
+            cmd::ext_bridge_storage_get,
+            cmd::ext_bridge_storage_set,
+            cmd::ext_bridge_storage_delete,
+            cmd::ext_bridge_storage_keys,
         ])
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()

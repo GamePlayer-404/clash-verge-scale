@@ -111,7 +111,11 @@ const parseQuotaFromProxyNames = (names: string[]): ParsedProxyQuota => {
     if (fracMatch) {
       const firstVal = unitToBytes(parseFloat(fracMatch[1]), fracMatch[2])
       const secondVal = unitToBytes(parseFloat(fracMatch[3]), fracMatch[4])
-      if (Number.isFinite(firstVal) && Number.isFinite(secondVal) && secondVal > 0) {
+      if (
+        Number.isFinite(firstVal) &&
+        Number.isFinite(secondVal) &&
+        secondVal > 0
+      ) {
         if (name.includes('已用')) {
           usedBytes = firstVal
           totalBytes = secondVal
@@ -261,23 +265,35 @@ const ProfileDetails = ({
   }, [proxyView])
 
   const quotaView = useMemo(() => {
+    const customTotalBytes = customTotal
+      ? customTotal * 1024 * 1024 * 1024
+      : null
+
     // 1. Official Subscription-Userinfo header (current.extra) or proxy-provider subscriptionInfo
     const headerInfo =
       current.extra && current.extra.total > 0 ? current.extra : providerSubInfo
     if (headerInfo && headerInfo.total > 0) {
-      const used = Math.max(0, (headerInfo.upload || 0) + (headerInfo.download || 0))
-      const total = headerInfo.total
-      const remain = Math.max(0, total - used)
-      const pct = Math.max(0, Math.min(100, Math.round((remain / total) * 100)))
+      const rawUsed = (headerInfo.upload || 0) + (headerInfo.download || 0)
+      const displayUsed = Math.max(0, rawUsed)
+      const remain = Math.max(0, headerInfo.total - rawUsed)
+      const effectiveTotal = customTotalBytes ?? headerInfo.total
+      const pct =
+        effectiveTotal > 0
+          ? Math.max(0, Math.round((remain / effectiveTotal) * 100))
+          : 0
       return {
         kind: 'traffic' as const,
         source: 'native' as const,
-        valueText: `${formatTrafficLabel(remain)} / ${formatTrafficLabel(total)}`,
-        tooltip: `订阅原生提供 · 已用 ${formatTrafficLabel(used)} / 总计 ${formatTrafficLabel(total)}`,
+        valueText: `${formatTrafficLabel(remain)} / ${formatTrafficLabel(effectiveTotal)}`,
+        tooltip: customTotalBytes
+          ? `订阅原生提供 · 已用 ${formatTrafficLabel(displayUsed)} / 常规总量 ${formatTrafficLabel(effectiveTotal)}（订阅原总计 ${formatTrafficLabel(headerInfo.total)}）`
+          : `订阅原生提供 · 已用 ${formatTrafficLabel(displayUsed)} / 总计 ${formatTrafficLabel(effectiveTotal)}`,
         remainPercent: pct,
-        canSetCustomTotal: false,
+        canSetCustomTotal: true,
+        hasAutoTotal: true,
         customUnit: 'GB',
-        expireText: headerInfo.expire > 0 ? parseExpire(headerInfo.expire) : null,
+        expireText:
+          headerInfo.expire > 0 ? parseExpire(headerInfo.expire) : null,
         resetText: parsedProxyQuota?.resetDaysText ?? null,
       }
     }
@@ -285,12 +301,10 @@ const ProfileDetails = ({
     // 2. Info nodes embedded in YAML proxies (e.g. "剩余流量：60.25 GB")
     if (parsedProxyQuota && parsedProxyQuota.remainBytes !== null) {
       const remain = parsedProxyQuota.remainBytes
-      const effectiveTotal =
-        parsedProxyQuota.totalBytes ??
-        (customTotal ? customTotal * 1024 * 1024 * 1024 : null)
+      const effectiveTotal = customTotalBytes ?? parsedProxyQuota.totalBytes
       const pct =
         effectiveTotal && effectiveTotal > 0
-          ? Math.max(0, Math.min(100, Math.round((remain / effectiveTotal) * 100)))
+          ? Math.max(0, Math.round((remain / effectiveTotal) * 100))
           : null
       return {
         kind: 'traffic' as const,
@@ -298,11 +312,15 @@ const ProfileDetails = ({
         valueText: effectiveTotal
           ? `${formatTrafficLabel(remain)} / ${formatTrafficLabel(effectiveTotal)}`
           : formatTrafficLabel(remain),
-        tooltip: effectiveTotal
-          ? `节点解析 · 剩余 ${formatTrafficLabel(remain)} / 套餐总量 ${formatTrafficLabel(effectiveTotal)}`
-          : '节点解析 · 该订阅仅在节点名中返回剩余流量，点击右侧可设置套餐总量(GB)以显示百分比',
+        tooltip:
+          customTotalBytes && parsedProxyQuota.totalBytes
+            ? `节点解析 · 剩余 ${formatTrafficLabel(remain)} / 常规总量 ${formatTrafficLabel(customTotalBytes)}（节点原总计 ${formatTrafficLabel(parsedProxyQuota.totalBytes)}）`
+            : effectiveTotal
+              ? `节点解析 · 剩余 ${formatTrafficLabel(remain)} / 套餐总量 ${formatTrafficLabel(effectiveTotal)}`
+              : '节点解析 · 该订阅仅在节点名中返回剩余流量，点击右侧可设置套餐总量(GB)以显示百分比',
         remainPercent: pct,
-        canSetCustomTotal: parsedProxyQuota.totalBytes === null,
+        canSetCustomTotal: true,
+        hasAutoTotal: parsedProxyQuota.totalBytes !== null,
         customUnit: 'GB',
         expireText:
           (current.extra?.expire && current.extra.expire > 0
@@ -313,10 +331,17 @@ const ProfileDetails = ({
     }
 
     // 3. Time-only subscription info node (e.g. "剩余: 201天12小时41分钟")
-    if (parsedProxyQuota && parsedProxyQuota.remainTimeText && parsedProxyQuota.remainDays !== null) {
+    if (
+      parsedProxyQuota &&
+      parsedProxyQuota.remainTimeText &&
+      parsedProxyQuota.remainDays !== null
+    ) {
       const pct =
         customTotal && customTotal > 0
-          ? Math.max(0, Math.min(100, Math.round((parsedProxyQuota.remainDays / customTotal) * 100)))
+          ? Math.max(
+              0,
+              Math.round((parsedProxyQuota.remainDays / customTotal) * 100),
+            )
           : null
       return {
         kind: 'time' as const,
@@ -329,6 +354,7 @@ const ProfileDetails = ({
           : '节点解析 · 该订阅按时长计费且未返回总天数，点击右侧可设置套餐总天数(如 365)以显示百分比',
         remainPercent: pct,
         canSetCustomTotal: true,
+        hasAutoTotal: false,
         customUnit: '天',
         expireText:
           (current.extra?.expire && current.extra.expire > 0
@@ -346,11 +372,14 @@ const ProfileDetails = ({
       tooltip: '当前订阅未返回 Subscription-Userinfo 流量头或余量节点',
       remainPercent: null as number | null,
       canSetCustomTotal: false,
+      hasAutoTotal: false,
       customUnit: 'GB',
       expireText:
         (current.extra?.expire && current.extra.expire > 0
           ? parseExpire(current.extra.expire)
-          : null) ?? parsedProxyQuota?.expireDateText ?? null,
+          : null) ??
+        parsedProxyQuota?.expireDateText ??
+        null,
       resetText: parsedProxyQuota?.resetDaysText ?? null,
     }
   }, [current.extra, providerSubInfo, parsedProxyQuota, customTotal])
@@ -372,7 +401,15 @@ const ProfileDetails = ({
         : alpha(theme.palette.success.main, 0.16)
 
   const legendTooltipContent = (
-    <Box sx={{ p: 0.4, maxWidth: 280, display: 'flex', flexDirection: 'column', gap: 0.7 }}>
+    <Box
+      sx={{
+        p: 0.4,
+        maxWidth: 280,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 0.7,
+      }}
+    >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.8 }}>
         <Box
           sx={{
@@ -384,8 +421,12 @@ const ProfileDetails = ({
             flexShrink: 0,
           }}
         />
-        <Typography variant="caption" sx={{ color: 'inherit', lineHeight: 1.45 }}>
-          <b>蓝色条</b>：订阅原生提供（机场通过标准 Subscription-Userinfo 流量头直接返回已用与总量，自动计算余量）
+        <Typography
+          variant="caption"
+          sx={{ color: 'inherit', lineHeight: 1.45 }}
+        >
+          <b>蓝色条</b>：订阅原生提供（机场通过标准 Subscription-Userinfo
+          流量头直接返回已用与总量，自动计算余量）
         </Typography>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.8 }}>
@@ -399,8 +440,12 @@ const ProfileDetails = ({
             flexShrink: 0,
           }}
         />
-        <Typography variant="caption" sx={{ color: 'inherit', lineHeight: 1.45 }}>
-          <b>绿色条</b>：节点智能解析（订阅未带标准流量头时，自动识别节点名里的剩余流量或时长，可手动填总量计算百分比）
+        <Typography
+          variant="caption"
+          sx={{ color: 'inherit', lineHeight: 1.45 }}
+        >
+          <b>绿色条</b>
+          ：节点智能解析（订阅未带标准流量头时，自动识别节点名里的剩余流量或时长，可手动填总量计算百分比）
         </Typography>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.8 }}>
@@ -414,8 +459,12 @@ const ProfileDetails = ({
             flexShrink: 0,
           }}
         />
-        <Typography variant="caption" sx={{ color: 'inherit', lineHeight: 1.45 }}>
-          <b>灰色条</b>：暂无百分比（当前订阅未返回余量信息，或尚未填写套餐总量，显示 --%）
+        <Typography
+          variant="caption"
+          sx={{ color: 'inherit', lineHeight: 1.45 }}
+        >
+          <b>灰色条</b>
+          ：暂无百分比（当前订阅未返回余量信息，或尚未填写套餐总量，显示 --%）
         </Typography>
       </Box>
       <Typography
@@ -553,7 +602,11 @@ const ProfileDetails = ({
           <Stack
             direction="row"
             spacing={1}
-            sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}
+            sx={{
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              mb: 0.8,
+            }}
           >
             <Tooltip title={quotaView.tooltip} arrow placement="top">
               <Stack
@@ -591,7 +644,11 @@ const ProfileDetails = ({
 
             {quotaView.canSetCustomTotal && !editingTotal && (
               <Tooltip
-                title={`设置套餐总${quotaView.customUnit}以显示百分比`}
+                title={
+                  customTotal || quotaView.hasAutoTotal
+                    ? `设置常规套餐总${quotaView.customUnit}（如正常 100GB、活动给到 150GB 时显示 150%；留空恢复自动）`
+                    : `设置套餐总${quotaView.customUnit}以显示百分比`
+                }
                 arrow
               >
                 <Link
@@ -611,17 +668,25 @@ const ProfileDetails = ({
                   }}
                 >
                   <EditOutlined sx={{ fontSize: 13 }} />
-                  {customTotal ? '改总量' : `设总${quotaView.customUnit}`}
+                  {customTotal || quotaView.hasAutoTotal
+                    ? '改总量'
+                    : `设总${quotaView.customUnit}`}
                 </Link>
               </Tooltip>
             )}
 
             {editingTotal && (
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
+              <Stack
+                direction="row"
+                spacing={0.5}
+                sx={{ alignItems: 'center', flexShrink: 0 }}
+              >
                 <TextField
                   size="small"
                   type="number"
-                  placeholder={quotaView.customUnit === 'GB' ? '如 100' : '如 365'}
+                  placeholder={
+                    quotaView.customUnit === 'GB' ? '如 100' : '如 365'
+                  }
                   value={totalInput}
                   onChange={(e) => setTotalInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -654,7 +719,7 @@ const ProfileDetails = ({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <LinearProgress
               variant="determinate"
-              value={quotaView.remainPercent ?? 0}
+              value={Math.max(0, Math.min(100, quotaView.remainPercent ?? 0))}
               sx={{
                 flex: 1,
                 height: 8,
@@ -670,8 +735,10 @@ const ProfileDetails = ({
               variant="caption"
               sx={{
                 fontFamily: 'monospace',
+                fontVariantNumeric: 'tabular-nums',
                 fontWeight: 700,
-                minWidth: 36,
+                minWidth: 42,
+                whiteSpace: 'nowrap',
                 textAlign: 'right',
                 color:
                   quotaView.remainPercent !== null

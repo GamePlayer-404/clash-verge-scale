@@ -20,7 +20,7 @@
 
 ## 项目简介
 
-**Clash Verge Scale**（`v1.2.0`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
+**Clash Verge Scale**（`v1.3.0`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
 
 - **零迁移成本无缝替代**：100% 沿用原版配置目录、订阅结构、Mihomo 内核及明暗主题配色（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`），退出原版直接安装即可完整继承原有订阅与规则设置。
 - **独立安全自动更新**：内置 Clash Verge Scale 专属 Minisign 签名校验与更新源（支持 GitHub 主源与加速镜像），可在客户端内一键检查并平滑升级后续版本，不会被上游原版更新覆盖。
@@ -41,7 +41,7 @@
 ### 2. 首页智能三色订阅余量进度条（Smart Quota Bar）
 > 源码位置：[home-profile-card.tsx](./src/components/home/home-profile-card.tsx)
 
-- 在首页订阅卡片更新时间下方统一展示 **剩余余量 + 进度条 + 百分比 + `?` 悬浮图例**：
+- 在首页订阅卡片更新时间下方统一展示 **剩余余量 + 进度条 + 百分比 + `?` 悬浮图例**，并支持活动赠送超额余量（`>100%`，如 `150%`）显示与自定义常规套餐总量基线覆盖：
   - **蓝色条（订阅原生提供）**：机场返回标准 `Subscription-Userinfo` 响应头或 `proxy-providers` 流量信息时自动启用，直接计算并展示剩余流量百分比。
   - **绿色条（节点智能解析）**：针对不返回标准流量头、但将余量写入节点名（如 `剩余流量：xx GB`、`剩余: xx天`、`套餐到期：yyyy-mm-dd`）的订阅，自动提取剩余流量/时长与到期时间，支持一键填写套餐总量计算精确剩余百分比。
   - **灰色条（未提供）**：当前订阅未提供任何余量信息或尚未设置套餐总量时清晰显示 `--%`。
@@ -54,6 +54,12 @@
   - **开箱即用**：无需外部脚本，启动后直接共享当前激活订阅（`/clash.yaml`、`/android.yaml`），自动透传订阅名与流量头。
   - **多协议自动转换 & 手机扫码**：Rust 原生将 `Trojan`、`SS`、`VMess`、`VLESS Reality`、`Hysteria2`、`TUIC`、`AnyTLS`、`SSR` 等节点实时转换为 **iOS Shadowrocket** Base64 订阅（`/sr.txt`）与通用链接串（`/links.txt`），同一 Wi-Fi 下手机扫码即同步电脑节点。
   - **严格私网安全边界**：仅放行局域网私网/回环 IP 访问，非私网请求一律返回 `403 Forbidden`。
+
+### 4. 扩展系统（Scale Extensions）
+
+- **沙箱隔离与显式权限审查**：所有扩展均通过独立 `scale-ext://` 协议与 `sandbox="allow-scripts allow-forms"`（无同源权限）iframe 沙箱运行，安装前逐项展示权限声明（`runtime:read`、`mihomo:read`、`storage`），宿主机通过 `scale-mod-v1` 桥接严格放行并隔离每个扩展的持久化 KV 存储，绝不暴露订阅链接、Clash `secret` 或本地凭据。
+- **完整导入、首页挂载与本地热重载**：支持导入 `.cvsmod` / `.zip` 扩展包、挂载完整工作台页面与首页卡片、加载本地目录热重载以及一键导出 `.cvsmod` 分享。
+- 配套官方扩展与 5 分钟零构建开发模板见独立仓库 **[clash-verge-scale-official-extension](https://github.com/GamePlayer-404/clash-verge-scale-official-extension)**。
 
 ---
 

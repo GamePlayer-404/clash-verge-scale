@@ -1,4 +1,5 @@
 import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined'
+import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined'
 import ForkRightOutlinedIcon from '@mui/icons-material/ForkRightOutlined'
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
@@ -21,6 +22,7 @@ import UnlockSvg from '@/assets/image/itemicon/unlock.svg?react'
 
 import { navigationItems } from './_navigation-meta'
 import ConnectionsPage from './connections'
+import ExtensionsPage from './extensions'
 import HomePage from './home'
 import LogsPage from './logs'
 import ProfilePage from './profiles'
@@ -58,6 +60,14 @@ export const navItems: NavigationItem[] = [
     ...navigationItems.relayHub,
     icon: [<HubOutlinedIcon key="mui" />, <HubOutlinedIcon key="svg" />],
     Component: RelayHubPage,
+  },
+  {
+    ...navigationItems.extensions,
+    icon: [
+      <ExtensionOutlinedIcon key="mui" />,
+      <ExtensionOutlinedIcon key="svg" />,
+    ],
+    Component: ExtensionsPage,
   },
   {
     ...navigationItems.profiles,

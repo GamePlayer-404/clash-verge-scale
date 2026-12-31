@@ -3,12 +3,14 @@
     "tooltips": {
       "lightweightMode": "軽量モード",
       "manual": "マニュアル",
-      "settings": "ホーム設定"
+      "settings": "ホーム設定",
+      "extensions": "Extensions"
     },
     "cards": {
       "trafficStats": "トラフィック統計",
       "networkSettings": "ネットワーク設定",
-      "proxyMode": "プロキシモード"
+      "proxyMode": "プロキシモード",
+      "openExtension": "Open Full Page"
     },
     "settings": {
       "cards": {
@@ -22,7 +24,8 @@
         "clashInfo": "Clash情報カード",
         "systemInfo": "システム情報カード"
       },
-      "title": "ホーム設定"
+      "title": "ホーム設定",
+      "modCardsTitle": "Extension Home Cards"
     },
     "title": "ホーム"
   },

@@ -11,7 +11,8 @@
         "rules": "规 则",
         "logs": "日 志",
         "unlock": "测 试",
-        "settings": "设 置"
+        "settings": "设 置",
+        "extensions": "扩 展"
       },
       "menu": {
         "reorderMode": "菜单排序模式",
@@ -58,6 +59,92 @@
     "errors": {
       "restartCoreStopFailed": "无法安全停止内核，已取消重启",
       "quitCoreStopFailed": "无法安全停止内核，已取消退出"
+    }
+  },
+  "extensions": {
+    "page": {
+      "title": "扩展中心",
+      "subtitle": "在隔离沙箱中运行官方与社区扩展模块",
+      "count": "已安装 {{count}} 个 · 已启用 {{enabled}} 个"
+    },
+    "actions": {
+      "importPackage": "导入扩展包",
+      "loadLocalDir": "加载本地目录",
+      "installDemo": "获取官方扩展",
+      "openDir": "打开扩展目录",
+      "refresh": "刷新",
+      "open": "打开",
+      "reload": "重载",
+      "export": "导出 .cvsmod",
+      "uninstall": "卸载",
+      "back": "返回扩展中心",
+      "retry": "重试"
+    },
+    "status": {
+      "enabled": "已启用",
+      "disabled": "已停用"
+    },
+    "sources": {
+      "package": "扩展包",
+      "localDir": "本地开发"
+    },
+    "contributions": {
+      "page": "独立页面",
+      "homeCard": "首页卡片"
+    },
+    "permissions": {
+      "runtimeRead": {
+        "label": "运行状态只读",
+        "desc": "读取代理模式、混合端口、当前配置名称、节点总数与主题语言（不含密钥）"
+      },
+      "mihomoRead": {
+        "label": "策略组快照只读",
+        "desc": "读取当前策略组名称、选中节点与延迟摘要（只读，不可修改节点）"
+      },
+      "storage": {
+        "label": "独立隔离存储",
+        "desc": "在该扩展专属的 KV 存储文件中读写配置与备忘（上限 256 KiB）"
+      },
+      "none": "不申请任何敏感权限"
+    },
+    "empty": {
+      "title": "尚未安装任何扩展",
+      "description": "导入 .cvsmod / .zip 扩展包或加载本地开发目录；也可前往官方扩展开源仓库下载示例扩展包与开发模板。",
+      "notFoundTitle": "未找到该扩展",
+      "notFoundDesc": "该扩展可能已被卸载或当前处于停用状态。"
+    },
+    "installDialog": {
+      "title": "安装扩展权限确认",
+      "upgradeTitle": "更新已安装扩展",
+      "upgradeNotice": "当前已安装 v{{existingVersion}}，确认后将更新至 v{{nextVersion}}。",
+      "author": "作者",
+      "id": "扩展标识",
+      "packageSize": "文件规模",
+      "filesCount": "{{count}} 个文件 · {{size}}",
+      "contributions": "提供的界面入口",
+      "permissionsTitle": "请求的权限",
+      "sandboxNote": "扩展运行在无宿主机权限的独立沙箱 iframe 中，仅能通过受控桥接访问上述声明权限。",
+      "confirm": "确认安装",
+      "confirmUpdate": "确认更新"
+    },
+    "uninstallDialog": {
+      "title": "卸载扩展",
+      "message": "确定要卸载「{{name}}」吗？卸载后该扩展的页面与首页卡片将立即移除。",
+      "purgeStorage": "同时清除该扩展保存的隔离存储数据",
+      "confirm": "确认卸载"
+    },
+    "sandbox": {
+      "loading": "正在加载扩展视图…",
+      "loadFailed": "无法加载扩展视图"
+    },
+    "notices": {
+      "installed": "扩展已安装",
+      "enabled": "扩展已启用",
+      "disabled": "扩展已停用",
+      "reloaded": "本地扩展已重新加载",
+      "uninstalled": "扩展已卸载",
+      "exported": "扩展包已导出",
+      "loadFailed": "扩展列表加载失败"
     }
   }
 }

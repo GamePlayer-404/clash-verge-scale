@@ -12,6 +12,10 @@ export const navigationItems = {
     label: 'layout.components.navigation.tabs.relayHub',
     path: '/relay-hub',
   },
+  extensions: {
+    label: 'layout.components.navigation.tabs.extensions',
+    path: '/extensions',
+  },
   profiles: {
     label: 'layout.components.navigation.tabs.profiles',
     path: '/profile',

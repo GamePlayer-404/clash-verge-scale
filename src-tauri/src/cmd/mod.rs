@@ -95,6 +95,7 @@ pub fn proxy_aware_error(error: &anyhow::Error) -> CommandFailure {
 pub mod app;
 pub mod backup;
 pub mod clash;
+pub mod extensions;
 pub mod lightweight;
 pub mod listener;
 pub mod media_unlock_checker;
@@ -116,6 +117,7 @@ pub mod traffic_diag;
 pub use app::*;
 pub use backup::*;
 pub use clash::*;
+pub use extensions::*;
 pub use lightweight::*;
 pub use listener::*;
 pub use media_unlock_checker::*;
