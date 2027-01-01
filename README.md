@@ -20,7 +20,7 @@
 
 ## 项目简介
 
-**Clash Verge Scale**（`v1.3.0`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
+**Clash Verge Scale**（`v1.3.1`）是基于上游 **[Clash Verge Rev v2.6.0](https://github.com/clash-verge-rev/clash-verge-rev)** 构建的增强版桌面客户端，**可直接无缝替代原版 Clash Verge Rev 日常使用**：
 
 - **零迁移成本无缝替代**：100% 沿用原版配置目录、订阅结构、Mihomo 内核及明暗主题配色（明亮 `#F5F5F5/#FFFFFF`、暗色 `#2E303D/#282A36`），退出原版直接安装即可完整继承原有订阅与规则设置。
 - **独立安全自动更新**：内置 Clash Verge Scale 专属 Minisign 签名校验与更新源（支持 GitHub 主源与加速镜像），可在客户端内一键检查并平滑升级后续版本，不会被上游原版更新覆盖。

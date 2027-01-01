@@ -336,7 +336,7 @@ impl<E: RunStateEnv> RunStateStore<E> {
         Ok(())
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "linux", test))]
     pub fn allow_sidecar_after_service_refusal(&self, reason: String) -> Result<()> {
         let mut state = self.service.lock();
         if state.operation_running || state.service.pending.is_some() {
@@ -1171,5 +1171,24 @@ mod tests {
         let _guard = store.begin_operation().expect("slot should be free");
 
         assert!(!store.state().tun_capable());
+    }
+
+    #[test]
+    fn sidecar_fallback_after_service_refusal_clears_attention_requirement() {
+        let store = with_env(FakeEnv::new());
+        store.observe(ServiceHealth::Unavailable("systemd unit is stopped".to_owned()));
+        assert!(store.state().service_needs_attention());
+
+        store
+            .allow_sidecar_after_service_refusal("systemd unit is stopped".to_owned())
+            .expect("automatic fallback should record Sidecar allowance");
+
+        let state = store.state();
+        assert!(state.sidecar_allowed);
+        assert!(!state.service_needs_attention());
+        assert_eq!(
+            state.health,
+            ServiceHealth::Unavailable("systemd unit is stopped".to_owned())
+        );
     }
 }

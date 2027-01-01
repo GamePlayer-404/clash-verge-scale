@@ -66,7 +66,7 @@ pub(crate) fn is_not_auto_started(reason: &str) -> bool {
     reason.contains(SERVICE_NOT_AUTO_STARTED)
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 pub(crate) fn notify_service_fallback(reason: &str) {
     *PENDING_SERVICE_FALLBACK_NOTICE.lock() = Some(reason.to_owned());
     Handle::notice(NoticeStatus::ServiceCoreSidecarFallback, "");
@@ -340,26 +340,85 @@ pub(crate) fn service_stop_reason() -> Result<Option<&'static str>> {
     Ok((status.exit_code != ServiceExitCode::Win32(ERROR_SERVICE_NEVER_STARTED)).then_some(NOT_RUNNING))
 }
 
+#[cfg(any(target_os = "linux", test))]
+fn classify_linux_service_evidence(
+    systemd_booted: bool,
+    openrc_booted: bool,
+    openrc_script_exists: bool,
+    has_systemd_marker_on_disk: bool,
+    systemctl_load_state: Option<std::result::Result<&str, ()>>,
+) -> bool {
+    if openrc_booted {
+        return openrc_script_exists;
+    }
+    if !systemd_booted || !has_systemd_marker_on_disk {
+        return false;
+    }
+    match systemctl_load_state {
+        Some(Ok(state)) => state.trim() == "loaded",
+        Some(Err(())) | None => true,
+    }
+}
+
 #[cfg(target_os = "linux")]
+fn has_linux_systemd_service_marker(slug: &str, unit: &str) -> bool {
+    let unit_dirs = [
+        "/etc/systemd/system",
+        "/usr/lib/systemd/system",
+        "/lib/systemd/system",
+        "/run/systemd/system",
+    ];
+    if unit_dirs
+        .iter()
+        .any(|dir| std::fs::symlink_metadata(Path::new(dir).join(unit)).is_ok())
+    {
+        return true;
+    }
+    let state_root = Path::new("/var/lib").join(slug);
+    state_root.join("bin/clash-verge-service").exists() || state_root.join("clash-verge-service").exists()
+}
+
+#[cfg(target_os = "linux")]
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "matches cross-platform RunStateEnv trusted_service_evidence Result signature"
+)]
 pub(crate) fn trusted_service_evidence() -> Result<bool> {
-    // Without systemd, the installer registers an OpenRC script instead of a unit.
-    if !Path::new("/run/systemd/system").exists() && Path::new("/run/openrc").exists() {
-        return Ok(Path::new("/etc/init.d")
-            .join(clash_verge_service_ipc::SERVICE_SLUG)
-            .exists());
-    }
-    let unit = format!("{}.service", clash_verge_service_ipc::SERVICE_SLUG);
-    let output = StdCommand::new("systemctl")
-        .args(["show", "--property=LoadState", "--value", &unit])
-        .output()
-        .context("failed to inspect systemd service registration")?;
-    if !output.status.success() {
-        bail!(
-            "systemd service registration probe failed with status {}",
-            output.status
-        );
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).trim() != "not-found")
+    let slug = clash_verge_service_ipc::SERVICE_SLUG;
+    let systemd_booted = Path::new("/run/systemd/system").exists();
+    let openrc_booted = !systemd_booted && Path::new("/run/openrc").exists();
+    let openrc_script_exists = openrc_booted && Path::new("/etc/init.d").join(slug).exists();
+
+    let unit = format!("{slug}.service");
+    let has_systemd_marker_on_disk = systemd_booted && has_linux_systemd_service_marker(slug, &unit);
+
+    let load_state_output = if systemd_booted && has_systemd_marker_on_disk {
+        Some(
+            StdCommand::new("systemctl")
+                .args(["show", "--property=LoadState", "--value", &unit])
+                .output(),
+        )
+    } else {
+        None
+    };
+
+    let load_state_text = match load_state_output {
+        Some(Ok(output)) if output.status.success() => Some(Ok(String::from_utf8_lossy(&output.stdout).into_owned())),
+        Some(Ok(_) | Err(_)) => Some(Err(())),
+        None => None,
+    };
+    let systemctl_load_state = load_state_text.as_ref().map(|res| match res {
+        Ok(text) => Ok(text.as_str()),
+        Err(()) => Err(()),
+    });
+
+    Ok(classify_linux_service_evidence(
+        systemd_booted,
+        openrc_booted,
+        openrc_script_exists,
+        has_systemd_marker_on_disk,
+        systemctl_load_state,
+    ))
 }
 
 #[cfg(target_os = "macos")]
@@ -2434,5 +2493,72 @@ mod tests {
         assert!(!store.restore_sidecar_allowance());
         assert!(!store.state().sidecar_allowed);
         assert_eq!(status_of(&store), ServiceStatus::Ready);
+    }
+
+    #[test]
+    fn linux_service_evidence_treats_non_systemd_without_openrc_as_not_installed() {
+        // WSL2 without systemd (e.g. Kali Win-KeX), Docker, Distrobox, SysVinit, chroot.
+        assert!(!super::classify_linux_service_evidence(
+            false, false, false, false, None
+        ));
+        assert!(!super::classify_linux_service_evidence(
+            false,
+            false,
+            false,
+            true,
+            Some(Err(()))
+        ));
+    }
+
+    #[test]
+    fn linux_service_evidence_uses_init_script_when_openrc_is_booted() {
+        assert!(!super::classify_linux_service_evidence(false, true, false, false, None));
+        assert!(super::classify_linux_service_evidence(false, true, true, false, None));
+    }
+
+    #[test]
+    fn linux_service_evidence_requires_disk_marker_on_fresh_systemd_install() {
+        assert!(!super::classify_linux_service_evidence(true, false, false, false, None));
+        assert!(!super::classify_linux_service_evidence(
+            true,
+            false,
+            false,
+            false,
+            Some(Ok("not-found\n"))
+        ));
+        assert!(!super::classify_linux_service_evidence(
+            true,
+            false,
+            false,
+            false,
+            Some(Err(()))
+        ));
+    }
+
+    #[test]
+    fn linux_service_evidence_validates_systemd_load_state_and_tolerates_dbus_failure() {
+        assert!(super::classify_linux_service_evidence(
+            true,
+            false,
+            false,
+            true,
+            Some(Ok("loaded\n"))
+        ));
+        for inactive_or_absent in ["not-found", "not-found\n", "masked", "masked\n", ""] {
+            assert!(
+                !super::classify_linux_service_evidence(true, false, false, true, Some(Ok(inactive_or_absent))),
+                "state {inactive_or_absent:?} must not count as installed service evidence"
+            );
+        }
+        // When a unit/binary marker exists on disk and systemctl D-Bus fails, keep evidence true
+        // so detect_service_health() probes the live Unix IPC socket rather than bailing early.
+        assert!(super::classify_linux_service_evidence(
+            true,
+            false,
+            false,
+            true,
+            Some(Err(()))
+        ));
+        assert!(super::classify_linux_service_evidence(true, false, false, true, None));
     }
 }

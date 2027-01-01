@@ -33,7 +33,7 @@ pub(super) fn explain_core_occupancy(error: anyhow::Error) -> anyhow::Error {
     }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 fn sidecar_config_without_tun(yaml: &str) -> Result<std::string::String> {
     use crate::config::mihomo_yaml;
     use serde_yaml_ng::{Mapping, Value};
@@ -205,7 +205,7 @@ impl CoreManager {
         handle::Handle::app_handle()
             .mihomo()
             .update_socket_path(dirs::path_to_str(&sidecar_ipc)?.to_owned())?;
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
         let config_file = if crate::core::runstate::RUN_STATE.state().is_admin {
             Config::generate_file().await?
         } else {
@@ -213,7 +213,7 @@ impl CoreManager {
             let yaml = sidecar_config_without_tun(&Config::runtime_config_yaml().await?)?;
             Config::write_runtime_file(&yaml).await?
         };
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
         let config_file = Config::generate_file().await?;
         let app_handle = handle::Handle::app_handle();
         let clash_core = Config::verge().await.latest_arc().get_valid_clash_core();

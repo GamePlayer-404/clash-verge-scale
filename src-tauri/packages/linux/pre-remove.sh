@@ -1,5 +1,7 @@
 #!/bin/bash
-/usr/bin/clash-verge-service-uninstall
+if [ -x /usr/bin/clash-verge-service-uninstall ]; then
+    /usr/bin/clash-verge-service-uninstall || true
+fi
 
 . /etc/os-release
 
