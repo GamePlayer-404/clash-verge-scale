@@ -188,7 +188,6 @@ where
     apply_proxy().await
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux", test))]
 async fn run_service_start_with_sidecar_fallback<Start, StartFuture, Check, CheckFuture, Fallback, FallbackFuture>(
     start_service: Start,
     confirm_idle: Check,
@@ -390,7 +389,6 @@ impl CoreManager {
             if !can_allow_sidecar_for_session(&mode, &status) {
                 anyhow::bail!("Sidecar continuation is not allowed from {mode:?} / {status:?}");
             }
-            #[cfg(any(target_os = "windows", target_os = "linux"))]
             if matches!(*mode, RunningMode::NotRunning) {
                 clash_verge_service_ipc::execution::check_sidecar_available()
                     .await
@@ -638,7 +636,6 @@ impl CoreManager {
             self.rollback_failed_start().await;
             #[cfg(target_os = "macos")]
             crate::utils::resolve::dns::sync_public_dns().await;
-            #[cfg(any(target_os = "windows", target_os = "linux"))]
             self.try_sidecar_after_service_unavailable().await?;
             return Ok(());
         }
@@ -649,25 +646,20 @@ impl CoreManager {
 
         let result = match startup {
             StartupDecision::Service => {
-                #[cfg(any(target_os = "windows", target_os = "linux"))]
-                {
-                    run_service_start_with_sidecar_fallback(
-                        || self.start_core_by_service(),
-                        || async {
-                            clash_verge_service_ipc::execution::check_sidecar_available()
-                                .await
-                                .map_err(super::state::explain_core_occupancy)
-                        },
-                        |error| self.start_sidecar_after_service_failure(error),
-                        |reason| {
-                            crate::core::runstate::RUN_STATE
-                                .observe(crate::core::runstate::ServiceHealth::Unavailable(reason));
-                        },
-                    )
-                    .await
-                }
-                #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-                self.start_core_by_service().await
+                run_service_start_with_sidecar_fallback(
+                    || self.start_core_by_service(),
+                    || async {
+                        clash_verge_service_ipc::execution::check_sidecar_available()
+                            .await
+                            .map_err(super::state::explain_core_occupancy)
+                    },
+                    |error| self.start_sidecar_after_service_failure(error),
+                    |reason| {
+                        crate::core::runstate::RUN_STATE
+                            .observe(crate::core::runstate::ServiceHealth::Unavailable(reason));
+                    },
+                )
+                .await
             }
             StartupDecision::Sidecar => self.start_core_by_sidecar().await,
             StartupDecision::Wait => Ok(()),
@@ -684,7 +676,6 @@ impl CoreManager {
         result
     }
 
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
     async fn try_sidecar_after_service_unavailable(&self) -> Result<()> {
         use crate::core::runstate::{RUN_STATE, ServiceHealth};
 
@@ -711,7 +702,6 @@ impl CoreManager {
         self.start_sidecar_after_service_failure(anyhow::anyhow!(reason)).await
     }
 
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
     async fn start_sidecar_after_service_failure(&self, error: anyhow::Error) -> Result<()> {
         use crate::core::runstate::RUN_STATE;
 

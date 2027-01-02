@@ -66,7 +66,6 @@ pub(crate) fn is_not_auto_started(reason: &str) -> bool {
     reason.contains(SERVICE_NOT_AUTO_STARTED)
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux"))]
 pub(crate) fn notify_service_fallback(reason: &str) {
     *PENDING_SERVICE_FALLBACK_NOTICE.lock() = Some(reason.to_owned());
     Handle::notice(NoticeStatus::ServiceCoreSidecarFallback, "");
@@ -250,13 +249,37 @@ impl ServiceStatus {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn path_entry_exists_without_follow(path: &Path) -> std::io::Result<bool> {
-    match std::fs::symlink_metadata(path) {
-        Ok(_) => Ok(true),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error),
+#[cfg(any(target_os = "macos", test))]
+const fn is_valid_macos_marker(symlink_meta_exists: bool, is_symlink: bool, target_exists: bool) -> bool {
+    if !symlink_meta_exists {
+        false
+    } else if is_symlink {
+        target_exists
+    } else {
+        true
     }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_marker_path_exists(path: &Path) -> std::io::Result<bool> {
+    let metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(is_valid_macos_marker(false, false, false));
+        }
+        Err(error) => return Err(error),
+    };
+    let is_symlink = metadata.file_type().is_symlink();
+    let target_exists = if is_symlink {
+        match std::fs::metadata(path) {
+            Ok(_) => true,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(error) => return Err(error),
+        }
+    } else {
+        true
+    };
+    Ok(is_valid_macos_marker(true, is_symlink, target_exists))
 }
 
 #[cfg(target_os = "macos")]
@@ -278,7 +301,7 @@ static MACOS_SERVICE_INSTALL_MARKERS: LazyLock<Vec<String>> = LazyLock::new(|| {
 #[cfg(target_os = "macos")]
 fn macos_service_install_marker_exists() -> std::io::Result<bool> {
     for marker in MACOS_SERVICE_INSTALL_MARKERS.iter() {
-        if path_entry_exists_without_follow(Path::new(&marker))? {
+        if macos_marker_path_exists(Path::new(&marker))? {
             return Ok(true);
         }
     }
@@ -2727,5 +2750,15 @@ mod tests {
         assert_eq!(core_only_args[0], std::ffi::OsString::from("--install-core"));
 
         assert!(super::build_linux_direct_install_args(&[], false).is_err());
+    }
+
+    #[test]
+    fn macos_marker_classifier_rejects_missing_and_dangling_symlinks() {
+        assert!(!super::is_valid_macos_marker(false, false, false));
+        assert!(!super::is_valid_macos_marker(false, true, true));
+        assert!(super::is_valid_macos_marker(true, false, false));
+        assert!(super::is_valid_macos_marker(true, false, true));
+        assert!(!super::is_valid_macos_marker(true, true, false));
+        assert!(super::is_valid_macos_marker(true, true, true));
     }
 }

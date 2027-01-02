@@ -119,6 +119,7 @@ Section "$(SEC_MAIN_NAME)" SecMain
   File "${PAYLOAD_DIR}\clash-verge.exe"
   File "${PAYLOAD_DIR}\WebView2Loader.dll"
   File "${PAYLOAD_DIR}\verge-mihomo.exe"
+  File /nonfatal "${PAYLOAD_DIR}\verge-mihomo-alpha.exe"
   File "${LICENSE_FILE}"
 
   SetOutPath "$INSTDIR\resources"
@@ -128,6 +129,11 @@ Section "$(SEC_MAIN_NAME)" SecMain
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   StrCmp $NoSystemTouch "1" skip_reg 0
+  IfFileExists "$INSTDIR\resources\clash-verge-service-install.exe" 0 skip_svc_install
+    DetailPrint "Installing ${APP_NAME} Service..."
+    nsExec::ExecToLog '"$INSTDIR\resources\clash-verge-service-install.exe" --install-service'
+    Pop $0
+  skip_svc_install:
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   IntFmt $0 "0x%08X" $0
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${APP_NAME}"
@@ -165,9 +171,16 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
+  IfFileExists "$INSTDIR\resources\clash-verge-service-uninstall.exe" 0 skip_svc_uninstall
+    DetailPrint "Uninstalling ${APP_NAME} Service..."
+    nsExec::ExecToLog '"$INSTDIR\resources\clash-verge-service-uninstall.exe"'
+    Pop $0
+  skip_svc_uninstall:
+
   Delete "$INSTDIR\clash-verge.exe"
   Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\verge-mihomo.exe"
+  Delete "$INSTDIR\verge-mihomo-alpha.exe"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\resources"

@@ -33,7 +33,6 @@ pub(super) fn explain_core_occupancy(error: anyhow::Error) -> anyhow::Error {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux"))]
 fn sidecar_config_without_tun(yaml: &str) -> Result<std::string::String> {
     use crate::config::mihomo_yaml;
     use serde_yaml_ng::{Mapping, Value};
@@ -53,7 +52,6 @@ fn sidecar_config_without_tun(yaml: &str) -> Result<std::string::String> {
 
 const SIDECAR_READINESS_ATTEMPTS: usize = 30;
 
-#[cfg(target_os = "windows")]
 async fn retry_service_start<Start, StartFuture>(
     attempts: usize,
     retry_delay: std::time::Duration,
@@ -205,7 +203,6 @@ impl CoreManager {
         handle::Handle::app_handle()
             .mihomo()
             .update_socket_path(dirs::path_to_str(&sidecar_ipc)?.to_owned())?;
-        #[cfg(any(target_os = "windows", target_os = "linux"))]
         let config_file = if crate::core::runstate::RUN_STATE.state().is_admin {
             Config::generate_file().await?
         } else {
@@ -213,8 +210,6 @@ impl CoreManager {
             let yaml = sidecar_config_without_tun(&Config::runtime_config_yaml().await?)?;
             Config::write_runtime_file(&yaml).await?
         };
-        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-        let config_file = Config::generate_file().await?;
         let app_handle = handle::Handle::app_handle();
         let clash_core = Config::verge().await.latest_arc().get_valid_clash_core();
         let config_dir = dirs::app_home_dir()?;
@@ -393,30 +388,18 @@ impl CoreManager {
 
     #[tracing::instrument(skip_all, level = "info", fields(config_file = %config_file.display()))]
     pub(super) async fn start_core_by_service_with_config(&self, config_file: &Path) -> Result<()> {
-        // 交接时等待 sidecar 释放 ext-controller 通道。
-        #[cfg(target_os = "windows")]
-        {
-            use crate::constants::timing;
-            retry_service_start(timing::SERVICE_START_RETRIES, timing::SERVICE_START_RETRY_DELAY, || {
-                service::run_core_by_service(config_file)
-            })
-            .await?;
-            self.mark_core_ready();
-            self.core_started(RunningMode::Service);
-            self.restore_selected_nodes().await;
-            service::request_runtime_provider_sync(timing::RUNTIME_PROVIDER_SYNC_DELAY);
-            Ok(())
-        }
+        use crate::constants::timing;
 
-        #[cfg(not(target_os = "windows"))]
-        {
-            service::run_core_by_service(config_file).await?;
-            self.mark_core_ready();
-            self.core_started(RunningMode::Service);
-            self.restore_selected_nodes().await;
-            service::request_runtime_provider_sync(crate::constants::timing::RUNTIME_PROVIDER_SYNC_DELAY);
-            Ok(())
-        }
+        // 交接时等待 sidecar 释放 ext-controller 通道。
+        retry_service_start(timing::SERVICE_START_RETRIES, timing::SERVICE_START_RETRY_DELAY, || {
+            service::run_core_by_service(config_file)
+        })
+        .await?;
+        self.mark_core_ready();
+        self.core_started(RunningMode::Service);
+        self.restore_selected_nodes().await;
+        service::request_runtime_provider_sync(timing::RUNTIME_PROVIDER_SYNC_DELAY);
+        Ok(())
     }
 
     pub(super) async fn stop_core_by_service(&self) -> Result<()> {
@@ -628,6 +611,22 @@ mod readiness_tests {
 
         assert_eq!(*manager.get_running_mode(), RunningMode::Service);
         assert_eq!(manager.current_core_readiness_generation(), None);
+    }
+
+    #[test]
+    fn sidecar_config_without_tun_forces_tun_disabled_on_unprivileged_spawn() -> anyhow::Result<()> {
+        let with_tun = "mixed-port: 7897\ntun:\n  enable: true\n  stack: system\n";
+        let sanitized = super::sidecar_config_without_tun(with_tun)?;
+        let parsed: serde_yaml_ng::Value = serde_yaml_ng::from_str(&sanitized)?;
+        assert_eq!(parsed["mixed-port"].as_u64(), Some(7897));
+        assert_eq!(parsed["tun"]["enable"].as_bool(), Some(false));
+        assert_eq!(parsed["tun"]["stack"].as_str(), Some("system"));
+
+        let without_tun = "mixed-port: 7897\n";
+        let parsed_missing: serde_yaml_ng::Value =
+            serde_yaml_ng::from_str(&super::sidecar_config_without_tun(without_tun)?)?;
+        assert_eq!(parsed_missing["tun"]["enable"].as_bool(), Some(false));
+        Ok(())
     }
 }
 

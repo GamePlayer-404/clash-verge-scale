@@ -336,7 +336,6 @@ impl<E: RunStateEnv> RunStateStore<E> {
         Ok(())
     }
 
-    #[cfg(any(target_os = "windows", target_os = "linux", test))]
     pub fn allow_sidecar_after_service_refusal(&self, reason: String) -> Result<()> {
         let mut state = self.service.lock();
         if state.operation_running || state.service.pending.is_some() {

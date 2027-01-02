@@ -43,9 +43,7 @@ pub mod timing {
     pub const SERVICE_WAIT_INTERVAL: Duration = Duration::from_millis(200);
 
     // 交接时等待 sidecar 释放 ext-controller 通道。
-    #[cfg(target_os = "windows")]
     pub const SERVICE_START_RETRIES: usize = 5;
-    #[cfg(target_os = "windows")]
     pub const SERVICE_START_RETRY_DELAY: Duration = Duration::from_millis(300);
 }
 
