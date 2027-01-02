@@ -594,23 +594,132 @@ fn install_service() -> Result<()> {
     invoke_service_install(&cores, false)
 }
 
+#[cfg(any(target_os = "linux", test))]
+fn can_run_linux_installer_directly(installer: &Path) -> bool {
+    installer.starts_with("/usr/") || installer.starts_with("/opt/")
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn build_linux_direct_install_args(
+    cores_with_sha256: &[(&Path, String)],
+    core_only: bool,
+) -> Result<Vec<std::ffi::OsString>> {
+    if cores_with_sha256.is_empty() {
+        bail!("no core executable provided for Linux service installation");
+    }
+    let mut args = Vec::with_capacity(usize::from(!core_only) + cores_with_sha256.len() * 4);
+    if !core_only {
+        args.push(std::ffi::OsString::from("--install-service"));
+    }
+    for (path, digest) in cores_with_sha256 {
+        args.push(std::ffi::OsString::from("--install-core"));
+        args.push(path.as_os_str().to_owned());
+        args.push(std::ffi::OsString::from("--sha256"));
+        args.push(std::ffi::OsString::from(digest));
+    }
+    Ok(args)
+}
+
+#[cfg(target_os = "linux")]
+fn run_elevated_linux_installer(
+    installer: &Path,
+    args: &[std::ffi::OsString],
+    gid: u32,
+) -> Result<std::process::ExitStatus> {
+    if linux_running_as_root() {
+        return StdCommand::new(installer)
+            .args(args)
+            .env("CLASH_VERGE_SERVICE_GID", gid.to_string())
+            .status()
+            .context("failed to execute Linux service installer as root");
+    }
+
+    let elevator = crate::utils::help::linux_elevator();
+    let gid_env = format!("CLASH_VERGE_SERVICE_GID={gid}");
+    let run_sudo_fallback = || {
+        StdCommand::new("sudo")
+            .arg("/usr/bin/env")
+            .arg(&gid_env)
+            .arg(installer)
+            .args(args)
+            .status()
+            .context("failed to execute Linux service installer via sudo fallback")
+    };
+
+    if elevator.contains("pkexec") {
+        match StdCommand::new(&elevator)
+            .arg("/usr/bin/env")
+            .arg(&gid_env)
+            .arg(installer)
+            .args(args)
+            .status()
+        {
+            Ok(status) if status.code() == Some(127) => run_sudo_fallback(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => run_sudo_fallback(),
+            other => other.context("failed to execute Linux service installer via pkexec"),
+        }
+    } else {
+        StdCommand::new(&elevator)
+            .arg("/usr/bin/env")
+            .arg(&gid_env)
+            .arg(installer)
+            .args(args)
+            .status()
+            .with_context(|| format!("failed to execute Linux service installer via {elevator}"))
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn invoke_linux_service_install(
+    installer: &Path,
+    cores: &[clash_verge_service_ipc::management::CoreSource],
+    core_only: bool,
+    gid: u32,
+    prompt: &str,
+) -> Result<()> {
+    if can_run_linux_installer_directly(installer)
+        && installer.is_file()
+        && !cores.is_empty()
+        && cores.iter().all(|core| core.path.is_file())
+    {
+        let mut attested = Vec::with_capacity(cores.len());
+        for core in cores {
+            let digest = clash_verge_service_ipc::management::sha256_file(&core.path)
+                .with_context(|| format!("failed to hash core binary {}", core.path.display()))?;
+            attested.push((core.path.as_path(), digest));
+        }
+        let args = build_linux_direct_install_args(&attested, core_only)?;
+        let status = run_elevated_linux_installer(installer, &args, gid)?;
+        if !status.success() {
+            bail!(
+                "elevated Linux service installer exited with status {}",
+                status.code().unwrap_or(-1)
+            );
+        }
+        return Ok(());
+    }
+
+    clash_verge_service_ipc::management::install(installer, cores, core_only, Some(gid), prompt)
+}
+
 fn invoke_service_install(cores: &[clash_verge_service_ipc::management::CoreSource], core_only: bool) -> Result<()> {
     let name = format!("clash-verge-service-install{}", std::env::consts::EXE_SUFFIX);
+    let prompt = clash_verge_i18n::t!("service.adminInstallPrompt");
     #[cfg(target_os = "linux")]
-    let installer = tauri::utils::platform::current_exe()?.with_file_name(&name);
+    {
+        let installer = tauri::utils::platform::current_exe()?.with_file_name(&name);
+        let gid = tauri_plugin_clash_verge_sysinfo::current_gid();
+        invoke_linux_service_install(&installer, cores, core_only, gid, &prompt)
+    }
     #[cfg(not(target_os = "linux"))]
-    let installer = dirs::service_path()?.with_file_name(&name);
-    #[cfg(unix)]
-    let gid = Some(tauri_plugin_clash_verge_sysinfo::current_gid());
-    #[cfg(windows)]
-    let gid = None;
-    clash_verge_service_ipc::management::install(
-        &installer,
-        cores,
-        core_only,
-        gid,
-        &clash_verge_i18n::t!("service.adminInstallPrompt"),
-    )
+    {
+        let installer = dirs::service_path()?.with_file_name(&name);
+        #[cfg(target_os = "macos")]
+        let gid = Some(tauri_plugin_clash_verge_sysinfo::current_gid());
+        #[cfg(windows)]
+        let gid = None;
+        clash_verge_service_ipc::management::install(&installer, cores, core_only, gid, &prompt)
+    }
 }
 
 fn reinstall_service() -> Result<()> {
@@ -2560,5 +2669,63 @@ mod tests {
             Some(Err(()))
         ));
         assert!(super::classify_linux_service_evidence(true, false, false, true, None));
+    }
+
+    #[test]
+    fn linux_direct_installer_path_gate_accepts_system_packages_only() {
+        use std::path::Path;
+
+        assert!(super::can_run_linux_installer_directly(Path::new(
+            "/usr/bin/clash-verge-service-install"
+        )));
+        assert!(super::can_run_linux_installer_directly(Path::new(
+            "/opt/clash-verge/clash-verge-service-install"
+        )));
+        assert!(!super::can_run_linux_installer_directly(Path::new(
+            "/tmp/.mount_ClashVerge/usr/bin/clash-verge-service-install"
+        )));
+        assert!(!super::can_run_linux_installer_directly(Path::new(
+            "/home/user/bin/clash-verge-service-install"
+        )));
+    }
+
+    #[test]
+    fn linux_direct_installer_argument_builder_covers_full_and_core_only_modes() {
+        use std::path::Path;
+
+        let mihomo = Path::new("/usr/bin/verge-mihomo");
+        let alpha = Path::new("/usr/bin/verge-mihomo-alpha");
+        let cores = [
+            (
+                mihomo,
+                "1111111111111111111111111111111111111111111111111111111111111111".to_owned(),
+            ),
+            (
+                alpha,
+                "2222222222222222222222222222222222222222222222222222222222222222".to_owned(),
+            ),
+        ];
+
+        let full_args = super::build_linux_direct_install_args(&cores, false).expect("full install args");
+        assert_eq!(
+            full_args,
+            vec![
+                std::ffi::OsString::from("--install-service"),
+                std::ffi::OsString::from("--install-core"),
+                std::ffi::OsString::from("/usr/bin/verge-mihomo"),
+                std::ffi::OsString::from("--sha256"),
+                std::ffi::OsString::from("1111111111111111111111111111111111111111111111111111111111111111"),
+                std::ffi::OsString::from("--install-core"),
+                std::ffi::OsString::from("/usr/bin/verge-mihomo-alpha"),
+                std::ffi::OsString::from("--sha256"),
+                std::ffi::OsString::from("2222222222222222222222222222222222222222222222222222222222222222"),
+            ]
+        );
+
+        let core_only_args = super::build_linux_direct_install_args(&cores, true).expect("core-only args");
+        assert_eq!(core_only_args.len(), 8);
+        assert_eq!(core_only_args[0], std::ffi::OsString::from("--install-core"));
+
+        assert!(super::build_linux_direct_install_args(&[], false).is_err());
     }
 }

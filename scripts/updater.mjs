@@ -92,7 +92,6 @@ async function processRelease(github, options, tag, isAlpha) {
     const cleanVersion = tag.name.replace(/^v/i, '')
     const updateData = {
       version: cleanVersion,
-      name: tag.name,
       notes: `${notes}\n\n**[See More](${releaseUrl})**`,
       pub_date: new Date().toISOString(),
       platforms: {
@@ -272,8 +271,7 @@ async function processRelease(github, options, tag, isAlpha) {
 
     Object.entries(updateDataNew.platforms).forEach(([key, value]) => {
       if (value.url) {
-        updateDataNew.platforms[key].url =
-          `https://gh-proxy.org/${value.url}`
+        updateDataNew.platforms[key].url = `https://gh-proxy.org/${value.url}`
       } else {
         console.log(`[Error]: updateDataNew.platforms.${key} is null`)
       }
